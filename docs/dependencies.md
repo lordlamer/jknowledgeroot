@@ -4,30 +4,34 @@ Stand: 12. September 2026, Roadmap R08. Dieser Stand ist noch nicht zur Produkti
 
 ## Spring-Boot-Migration
 
-Die Anwendung verwendet Spring Boot **4.2.0**, Java 25, Spring Framework 7.1.0,
-Spring Security/Session 7.2.0/4.2.0, Hibernate 7.4.15, Jackson 3.1.8 und Liquibase 5.0.4.
-Boot verwaltet die Versionen dieser Komponenten und von Lombok. HTMXs
-Spring-/Thymeleaf-Integration verwendet die Boot-4-kompatible Version 5.1.0. Die
-JavaScript-Bibliotheken und der Editor wurden in R08 bereinigt; siehe [editor.md](editor.md).
+Die Anwendung verwendet Spring Boot **4.2.0**, Java 25, Spring Framework
+7.1.0, Spring Security/Session 7.2.0/4.2.0, Hibernate 7.4.15, Jackson 3.1.8
+und Liquibase 5.0.4. Boot verwaltet die Versionen dieser Komponenten und von
+Lombok. HTMXs Spring-/Thymeleaf-Integration verwendet die Boot-4-kompatible
+Version 5.1.0. Die JavaScript-Bibliotheken und der Editor wurden in R08
+bereinigt; siehe [editor.md](editor.md).
 
-Seit Boot 4.2.0 gibt es keine zusätzlichen Spring-Stack-Versionsvorgaben mehr: Das
-BOM verwaltet Tomcat 11.0.27, Jackson 2.21.8/3.1.8 und MariaDB Connector/J 3.5.11,
-also mindestens die Stände, die das POM zuvor über `tomcat.version`,
-`jackson-2-bom.version`, `jackson-bom.version` und `mariadb.version` erzwungen hat.
-Die Vorgabe `tomcat.version=11.0.25` lag seit Boot 4.1.2 sogar unter dem verwalteten Stand.
+Seit Boot 4.2.0 entfallen die bisherigen Spring-Stack-Versionsvorgaben: Das
+BOM verwaltet Tomcat 11.0.27, Jackson 2.21.8/3.1.8 und MariaDB Connector/J
+3.5.11, also mindestens die Stände, die das POM zuvor über `tomcat.version`,
+`jackson-2-bom.version`, `jackson-bom.version` und `mariadb.version`
+erzwungen hat. Die Vorgabe `tomcat.version=11.0.25` lag seit Boot 4.1.2
+sogar unter dem verwalteten Stand.
 
-Neu ist dafür `commons-codec.version=1.23.0`: Boot 4.2.0 verwaltet 1.22.1, das von
+Neu ist dafür `commons-codec.version=1.23.0`: Boot 4.2.0 verwaltet 1.22.1,
+das von
 [CVE-2026-124077](https://security.snyk.io/vuln/SNYK-JAVA-COMMONSCODEC-22391319)
 (HIGH, CWE-158, unzureichende Behandlung von NUL-Zeichen) betroffen ist; die
-Bibliothek kommt über `io.minio:minio` 9.0.3. Korrigiert in 1.23.0. Die Vorgabe
-entfernen, sobald Boots BOM mindestens diesen Stand verwaltet.
+Bibliothek kommt über `io.minio:minio` 9.0.3. Korrigiert in 1.23.0. Die
+Vorgabe entfernen, sobald Boots BOM mindestens diesen Stand verwaltet.
 
 Boot 4.2.0 benennt `server.tomcat.use-relative-redirects` in
-`server.tomcat.servlet.use-relative-redirects` um und ändert den Standard auf `true`:
-Weiterleitungen tragen jetzt einen relativen `Location`-Header (z. B. `/login/success`),
-wie es RFC 9110 erlaubt und Browser wie HTTP-Clients auflösen. Die Anwendung übernimmt
-diesen Standard; hinter einem Reverse-Proxy hängt die Weiterleitung damit nicht mehr von
-korrekt durchgereichten Host- und Schema-Headern ab.
+`server.tomcat.servlet.use-relative-redirects` um und ändert den Standard
+auf `true`: Weiterleitungen tragen jetzt einen relativen `Location`-Header
+(z. B. `/login/success`), wie es RFC 9110 erlaubt und Browser wie
+HTTP-Clients auflösen. Die Anwendung übernimmt diesen Standard; hinter einem
+Reverse-Proxy hängt die Weiterleitung damit nicht mehr von korrekt
+durchgereichten Host- und Schema-Headern ab.
 
 Entfernt wurden Spring Session 1.3.5, ungenutztes JavaFaker samt Android-SnakeYAML,
 redundante Logging-Abhängigkeiten und die alten WebJars-Locator-Varianten. Außerdem
@@ -127,7 +131,8 @@ Zuordnungen bei 282 Paketversionen**, alle zu Advisories, die nach dem
 Beide Jackson-Generationen kommen über das Boot-BOM 4.1.1 (`jackson-2-bom.version`,
 `jackson-bom.version`). Das POM überschreibt sie wie bereits Tomcat auf die
 jeweils neueste Patchversion derselben Minor-Linie, **2.21.8** und **3.1.8**;
-mit Spring Boot 4.2.0, das diese Stände verwaltet, ist die Überschreibung entfallen.
+mit Spring Boot 4.2.0, das diese Stände verwaltet, ist die Überschreibung
+entfallen.
 DOMPurify steht im Lockfile auf **3.4.17**. Nach dem Update: **282
 Paketversionen geprüft, null Zuordnungen, Exitcode 0**. Die beiden
 DOMPurify-Advisories betreffen den Modus `IN_PLACE` und Hooks, die der Editor
