@@ -1968,6 +1968,33 @@ Index.
   des Verlaufs oder einzelner Versionen. Die LGPL 2.1 von OpenHTMLtoPDF
   gilt für die Bibliothek, nicht für das Projekt.
 
+### R70 – Version 1.2.0 auf release/1.2 freigeben
+
+- [x] Vorbereitet am 29. November 2026; der Tag `v1.2.0` wird nach dem Merge
+  vom Eigentümer gesetzt und veröffentlicht die Artefakte.
+- **Ziel:** Die 1.2-Linie mit Arbeitskopien, gemeinsamem Bearbeiten,
+  OpenID Connect, Vorlagen, Benachrichtigungen, Volltextindex und
+  Seitenexport als stabile Version freigeben.
+- **Entscheidung:** Direkt `1.2.0` ohne Kandidaten (29. November 2026).
+  Vorher übernommen: Spring Boot 4.2.0 (#319) und die Patch-Updates MinIO
+  9.0.4, zxing 3.5.4 und Playwright 1.65.0 (#320, ersetzt die
+  Dependabot-PRs #305, #295 und #297). Die Major-Sprünge htmx-spring-boot
+  6.0.1 (#298) und htmx.org 4.0.1 (#306) bleiben offen und gehen in die
+  Linie 1.3, sie brauchen einen eigenen Browsertest.
+- **Umgesetzt:** Wartungsbranch `release/1.2` von `master` (`27eedb2`)
+  abgezweigt, darauf POM und beide Dockerfiles auf `1.2.0`; README
+  (Versionstabelle, Schnellstart auf `v1.2.0`), [release.md](release.md)
+  mit Upgrade-Hinweisen (Changesets `1.0.20` bis `1.0.25`, optionale
+  Einstellungen) und das Abnahmeprotokoll beschreiben die stabile Version.
+- **Geprüft:** `./mvnw verify` lokal auf `release/1.2.0`; PR-Lauf der CI.
+- **Grenzen:** Ohne Kandidaten gibt es keinen gehosteten Upgrade-Lauf von
+  1.1.0 auf die 1.2-Images vor dem Tag; die Backup-/Upgrade-/Rollbackprüfung
+  der CI und das Abnahmeprotokoll für ein Zielsystem bleiben der Nachweis.
+  R61 (Basisimages) ist weiterhin zurückgestellt. `master` wird nach dem
+  Tag in einem eigenen Schritt auf `1.3.0-SNAPSHOT` gehoben; Lauf-ID,
+  Digests und JAR-Prüfsumme werden dann in [release.md](release.md)
+  nachgetragen.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was

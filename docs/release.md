@@ -1,5 +1,29 @@
 # Release und Freigabe
 
+Die Version **1.2.0** ist auf dem Wartungsbranch `release/1.2` vorbereitet,
+abgezweigt von `master` (`27eedb2`): POM und beide Dockerfiles tragen
+`1.2.0`. Es gibt keinen Kandidaten; die Linie geht direkt als stabile Version
+hinaus (Entscheidung vom 29. November 2026). Gegenüber 1.1.0 enthält sie
+Arbeitskopien mit automatischem Speichern (R62), gemeinsames Bearbeiten in
+Echtzeit (R63), die Anmeldung über OpenID Connect (R64), Seitenvorlagen und
+Anhänge über Client-API und MCP (R65), das Beobachten von Seiten und Spaces mit
+Benachrichtigungen (R66), den Volltextindex (R68), den Seitenexport als PDF,
+Word und Markdown (R69) sowie Spring Boot 4.2.0 (#319) und die Patch-Updates
+für MinIO, zxing und Playwright (#320). Beim ersten Start nach dem Upgrade von
+1.1 laufen die Changesets `1.0.20-working-copy` bis `1.0.25-search-index`;
+vorher ein Backup gemäß [recovery.md](recovery.md) anlegen. Neue Einstellungen
+sind optional und standardmäßig aus (`KR_NOTIFICATIONS_ENABLED`, `KR_OIDC_*`,
+siehe `deploy/production.env.example`). Weiterleitungen tragen seit Spring Boot
+4.2.0 einen relativen `Location`-Header
+([dependencies.md](dependencies.md#spring-boot-migration)). Der Tag `v1.2.0`
+auf dem Merge-Commit dieses Branches veröffentlicht
+`lordlamer/knowledgeroot:v1.2.0` und `database-v1.2.0` sowie das
+GitHub-Release mit `knowledgeroot-1.2.0.jar` und `SHA256SUMS`; Lauf-ID,
+Registry-Digests und JAR-Prüfsumme werden nach der Veröffentlichung hier
+nachgetragen. Spätere 1.2.x-Korrekturen entstehen auf `master` und werden auf
+`release/1.2` übernommen; `master` selbst wird danach auf die Linie 1.3
+gehoben, `latest` entsteht daraus.
+
 Die Version **1.1.0** ist seit dem 6. November 2026 als Tag `v1.1.0` auf
 Commit `7b02c9d8fdc6600b4c926768fffb4df5687720ca` (`release/1.1`) veröffentlicht: Der
 [Tag-Lauf 42288713995](https://github.com/lordlamer/jknowledgeroot/actions/runs/42288713995)
@@ -19,11 +43,8 @@ Server geprüften Sitzungstests (#301), die CI-Korrektur der Release-Assets
 1.1-Linie; die Abnahme auf einem konkreten Zielsystem bleibt Sache des
 Betreibers ([operational-acceptance.md](operational-acceptance.md)). Spätere
 1.1.x-Korrekturen entstehen auf `master` und werden auf `release/1.1`
-übernommen; `master` selbst trägt seit dem 6. November 2026 die nächste Linie
-als `1.2.0-SNAPSHOT`, `latest` entsteht daraus. Die 1.0-Linie liegt auf
-`release/1.0` mit der Version `1.0.0`. Tags mit SNAPSHOT-Version lehnt die
-Artefaktprüfung ab; ein Kandidat oder Release der 1.2-Linie bekommt vorher
-eine eigene Version in POM und Dockerfiles.
+übernommen. Die 1.0-Linie liegt auf `release/1.0` mit der Version `1.0.0`.
+Tags mit SNAPSHOT-Version lehnt die Artefaktprüfung ab.
 
 Die Version **1.0.0** ist seit dem 1. November 2026 als Tag `v1.0.0` auf
 Commit `0329927c46bc21c4c9eae22ce1dc21f7a721c863` (`release/1.0`) veröffentlicht: Der
