@@ -76,7 +76,9 @@ const hostile = attempt => ({Host:'attacker.invalid', Forwarded:'for=203.0.113.9
   'X-Forwarded-Host':'attacker.invalid', 'X-Forwarded-Prefix':'/injected'});
 const redirect = (response, path) => {
   assert.equal(response.status, 302);
-  assert.equal(response.headers.location, `https://${host}${path}`, 'Redirect escaped the canonical HTTPS origin');
+  // Spring Boot 4.2 sends relative redirects; resolve like a browser so "//other.host" or an injected prefix still fails.
+  assert.equal(new URL(response.headers.location, `https://${host}/`).href, `https://${host}${path}`,
+    'Redirect escaped the canonical HTTPS origin');
 };
 try {
   writeFileSync(envfile, Object.entries({KR_APP_IMAGE:appImage, KR_DB_IMAGE:databaseImage,

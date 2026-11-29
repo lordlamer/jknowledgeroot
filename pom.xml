@@ -14,7 +14,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 
@@ -27,13 +27,8 @@
         <htmx-spring-boot.version>5.1.0</htmx-spring-boot.version>
         <spring-ai.version>2.0.2</spring-ai.version>
         <flexmark.version>0.64.8</flexmark.version>
-        <!-- Security fixes newer than Boot 4.1.1's managed Tomcat; remove when the BOM catches up. -->
-        <tomcat.version>11.0.25</tomcat.version>
-        <!-- Jackson patch releases fixing the October 2026 OSV findings; remove when the BOM catches up. -->
-        <jackson-2-bom.version>2.21.8</jackson-2-bom.version>
-        <jackson-bom.version>3.1.8</jackson-bom.version>
-        <!-- MariaDB Connector/J fixing the 30 October 2026 OSV findings; remove when the BOM catches up. -->
-        <mariadb.version>3.5.11</mariadb.version>
+        <!-- commons-codec fixing CVE-2026-124077 (Boot 4.2.0 manages 1.22.1); remove when the BOM catches up. -->
+        <commons-codec.version>1.23.0</commons-codec.version>
 	</properties>
 
     <dependencies>
