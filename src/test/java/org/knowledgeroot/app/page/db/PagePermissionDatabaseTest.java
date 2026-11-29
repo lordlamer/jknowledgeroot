@@ -339,6 +339,7 @@ class PagePermissionDatabaseTest {
         var rows = java.util.stream.IntStream.range(1000, 6000).mapToObj(id -> new Object[]{id, "needle " + id}).toList();
         jdbc.batchUpdate("INSERT INTO page (id, name, content, active, create_date, change_date) VALUES (?, ?, 'body', TRUE, NOW(), NOW())", rows);
         jdbc.update("INSERT INTO page_permission (page_id, role_type, permission_level, create_date, change_date) SELECT id, 'guest', 'view', NOW(), NOW() FROM page WHERE id >= 5980");
+        awaitFullTextIndex("needle", rows.size());
         var client = spy(JdbcClient.create(dataSource));
         var dao = new PageImpl(mock(FileDao.class), client);
         long begin = System.nanoTime();
@@ -347,6 +348,27 @@ class PagePermissionDatabaseTest {
         // Ranked search (R68): equal hits come newest first, so the window runs from the highest id down.
         assertEquals(java.util.stream.IntStream.range(5985, 5995).boxed().sorted(java.util.Comparator.reverseOrder()).toList(), result.stream().map(p -> p.getPageId().value()).toList());
         verify(client, times(1)).sql(anyString());
+    }
+
+    /**
+     * InnoDB can lag behind a large batch insert before the full-text index finds the new rows; the search
+     * then falls back to the substring query and runs twice. Wait until the index sees them, so the test
+     * counts the queries of the search and not the state of the index.
+     */
+    private void awaitFullTextIndex(String word, int expected) {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        while (true) {
+            Integer found = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM page WHERE MATCH(name, content) AGAINST(? IN BOOLEAN MODE)", Integer.class, word);
+            if (found != null && found >= expected) return;
+            if (System.nanoTime() > deadline) fail("full-text index found " + found + " of " + expected + " rows for '" + word + "'");
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     private void insertPage(int id, int parent, boolean inherit, boolean deleted) {
