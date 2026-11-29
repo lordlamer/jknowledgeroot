@@ -86,7 +86,8 @@ abstract class McpTestSupport extends IsolatedApplicationTest {
 
     static String location(HttpResponse<String> response) {
         assertEquals(302, response.statusCode(), "expected a redirect but got " + response.statusCode() + ": " + response.body());
-        return response.headers().firstValue("Location").orElseThrow();
+        // Boot 4.2 sends relative redirects by default; resolve them like a browser does.
+        return response.request().uri().resolve(response.headers().firstValue("Location").orElseThrow()).toString();
     }
 
     static String csrf(String html) {
