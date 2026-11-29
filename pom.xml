@@ -154,7 +154,7 @@
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>9.0.3</version>
+            <version>9.0.4</version>
         </dependency>
         <!-- MinIO 9 uses OkHttp 5; Maven needs the JVM variant of this multiplatform library. -->
         <dependency>
@@ -246,12 +246,12 @@
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
-            <version>3.5.3</version>
+            <version>3.5.4</version>
         </dependency>
         <dependency>
             <groupId>com.microsoft.playwright</groupId>
             <artifactId>playwright</artifactId>
-            <version>1.62.0</version>
+            <version>1.65.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

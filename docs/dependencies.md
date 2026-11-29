@@ -22,7 +22,7 @@ Neu ist dafür `commons-codec.version=1.23.0`: Boot 4.2.0 verwaltet 1.22.1,
 das von
 [CVE-2026-124077](https://security.snyk.io/vuln/SNYK-JAVA-COMMONSCODEC-22391319)
 (HIGH, CWE-158, unzureichende Behandlung von NUL-Zeichen) betroffen ist; die
-Bibliothek kommt über `io.minio:minio` 9.0.3. Korrigiert in 1.23.0. Die
+Bibliothek kommt über `io.minio:minio` 9.0.4. Korrigiert in 1.23.0. Die
 Vorgabe entfernen, sobald Boots BOM mindestens diesen Stand verwaltet.
 
 Boot 4.2.0 benennt `server.tomcat.use-relative-redirects` in
