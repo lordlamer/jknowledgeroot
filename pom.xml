@@ -27,6 +27,8 @@
         <htmx-spring-boot.version>5.1.0</htmx-spring-boot.version>
         <spring-ai.version>2.0.2</spring-ai.version>
         <flexmark.version>0.64.8</flexmark.version>
+        <!-- commons-codec fixing CVE-2026-124077 (Boot 4.2.0 manages 1.22.1); remove when the BOM catches up. -->
+        <commons-codec.version>1.23.0</commons-codec.version>
 	</properties>
 
     <dependencies>
