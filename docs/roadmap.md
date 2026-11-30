@@ -1995,6 +1995,22 @@ Index.
   Digests und JAR-Prüfsumme werden dann in [release.md](release.md)
   nachgetragen.
 
+### R71 – Version 1.2.1 auf release/1.2 freigeben
+
+- [x] Vorbereitet am 30. November 2026; der Tag `v1.2.1` wird nach dem Merge
+  vom Eigentümer gesetzt und veröffentlicht die Artefakte.
+- **Ziel:** Claude (claude.ai, Claude Desktop) lässt sich mit einer
+  1.2-Installation als Konnektor verbinden.
+- **Ursache:** Der Standard-Validator der offenen Client-Registrierung lehnt
+  jedes `scope` ab; claude.ai sendet die `scopes_supported` mit. Die
+  Ablehnung steht nur auf DEBUG im Log.
+- **Umgesetzt:** #326 von `master` übernommen (angefragte Scopes werden
+  ignoriert, jeder Client erhält `mcp:read mcp:write`, die Zustimmungsseite
+  entscheidet), POM und beide Dockerfiles auf `1.2.1`, README,
+  [release.md](release.md) und Abnahmeprotokoll angepasst.
+- **Geprüft:** `McpIntegrationTest` registriert mit `scope`; `./mvnw verify`
+  lokal auf `release/1.2.1`; PR-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was

@@ -2,7 +2,7 @@
 
 Dieses Protokoll ist für die konkrete Staging-/Produktionsumgebung auszufüllen.
 Lokale Tests ersetzen die Abnahme auf dem Zielsystem nicht. Die aktuelle stabile
-Version ist `1.2.0` auf `release/1.2` (Tag `v1.2.0`); die älteren Linien bleiben
+Version ist `1.2.1` auf `release/1.2` (Tag `v1.2.1`); die älteren Linien bleiben
 als `1.1.0` auf `release/1.1` und `1.0.0` auf `release/1.0`. Eine
 Produktionsfreigabe auf einem Zielsystem wurde
 noch nicht protokolliert.
