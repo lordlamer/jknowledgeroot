@@ -262,7 +262,7 @@
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-                <version>1.86</version>
+                <version>1.87</version>
             </dependency>
             <!-- PDFBox 3.0.8 brings the matching bcpkix/bcutil of an older BouncyCastle; keep all three in step. -->
             <dependency>
