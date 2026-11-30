@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -61,6 +62,13 @@ class McpIntegrationTest extends McpTestSupport {
         assertEquals(400, postJson(client, base() + "/oauth2/register",
                 "{\"client_name\":\"Secret\",\"redirect_uris\":[\"" + REDIRECT_URI + "\"],\"token_endpoint_auth_method\":\"client_secret_basic\"}").statusCode());
         register(client, "Local Tool", "http://localhost:51234/callback");
+        // Assistants like claude.ai send the scopes_supported; the client gets both MCP scopes either way.
+        for (String scope : List.of("mcp:read mcp:write", "mcp:read")) {
+            var scoped = postJson(client, base() + "/oauth2/register", "{\"client_name\":\"Scoped\",\"redirect_uris\":[\"" + REDIRECT_URI
+                    + "\"],\"token_endpoint_auth_method\":\"none\",\"scope\":\"" + scope + "\"}");
+            assertEquals(201, scoped.statusCode(), scoped.body());
+            assertEquals(Set.of("mcp:read", "mcp:write"), Set.of(JsonPath.<String>read(scoped.body(), "$.scope").split(" ")));
+        }
         String clientId = register(client, "Claude Test", REDIRECT_URI);
 
         // A reader connects read-only: reads the protected page, cannot write.

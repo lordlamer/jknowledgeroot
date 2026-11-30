@@ -141,7 +141,9 @@ bekommt der Assistent eine Bitte zu warten.
   `/oauth2/register` als öffentliche Clients ohne Secret. Rückkehr-URIs
   müssen `https` zu einem freigegebenen Host oder `http(s)` zu `localhost`
   sein; alle Clients erhalten dieselben Scopes, Zustimmungspflicht und
-  Token-Laufzeiten.
+  Token-Laufzeiten. Ein mitgeschicktes `scope` (claude.ai sendet die
+  `scopes_supported`) wird ignoriert statt abgelehnt; welche Scopes gelten,
+  entscheidet die Zustimmungsseite.
 - **Anmeldung:** Authorization Code mit PKCE (S256) über den normalen
   Formular-Login einschließlich zweitem Faktor; `/login/success` führt den
   OAuth-Ablauf fort. Zustimmungsseite `/oauth2/consent`.
