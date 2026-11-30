@@ -32,8 +32,15 @@ final class McpClientRegistration {
 
     private McpClientRegistration() {}
 
+    /**
+     * The standard checks for redirect and JWK set URIs, but not its scope check: that one refuses
+     * every requested scope, while assistants such as claude.ai send the scopes_supported of the
+     * metadata. The requested scopes are ignored instead; every client gets both MCP scopes
+     * (RFC 7591 lets the server replace them) and the consent page decides what is granted.
+     */
     static Consumer<OAuth2ClientRegistrationAuthenticationContext> validator(McpSettings settings) {
-        var standard = new OAuth2ClientRegistrationAuthenticationValidator();
+        var standard = OAuth2ClientRegistrationAuthenticationValidator.DEFAULT_REDIRECT_URI_VALIDATOR
+                .andThen(OAuth2ClientRegistrationAuthenticationValidator.DEFAULT_JWK_SET_URI_VALIDATOR);
         return context -> {
             standard.accept(context);
             OAuth2ClientRegistrationAuthenticationToken token = context.getAuthentication();
