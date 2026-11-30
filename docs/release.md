@@ -1,5 +1,17 @@
 # Release und Freigabe
 
+Die Version **1.2.1** ist auf `release/1.2` vorbereitet: POM und beide
+Dockerfiles tragen `1.2.1`. Sie enthält gegenüber 1.2.0 nur die Korrektur der
+MCP-Client-Registrierung (#326): claude.ai schickt bei der Registrierung die
+`scopes_supported` als `scope` mit, was 1.2.0 mit `invalid_scope` ablehnte, so
+dass sich Claude nicht als Konnektor verbinden ließ. Keine neuen Changesets und
+keine neuen Einstellungen; das Upgrade von 1.2.0 ist ein Austausch des
+App-Images (`database-v1.2.1` ist inhaltlich unverändert). Der Tag `v1.2.1` auf
+dem Merge-Commit veröffentlicht `lordlamer/knowledgeroot:v1.2.1` und
+`database-v1.2.1` sowie das GitHub-Release mit `knowledgeroot-1.2.1.jar` und
+`SHA256SUMS`; Lauf-ID, Digests und JAR-Prüfsumme werden danach auf `master`
+nachgetragen.
+
 Die Version **1.2.0** ist auf dem Wartungsbranch `release/1.2` vorbereitet,
 abgezweigt von `master` (`27eedb2`): POM und beide Dockerfiles tragen
 `1.2.0`. Es gibt keinen Kandidaten; die Linie geht direkt als stabile Version
