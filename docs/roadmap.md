@@ -2005,6 +2005,25 @@ Index.
   ist auf `release/1.2` zu übernehmen. Die Screenshots der Homepage stammen
   noch aus 1.1 und sind aus einer 1.2-Installation neu aufzunehmen.
 
+### R71 – Version 1.2.1 auf release/1.2 freigeben
+
+- [x] Veröffentlicht am 30. November 2026 als Tag `v1.2.1` auf `df49529`
+  (Merge von PR #331), [Tag-Lauf 46375622143](https://github.com/lordlamer/jknowledgeroot/actions/runs/46375622143);
+  Digests und JAR-Prüfsumme in [release.md](release.md).
+- **Ziel:** Claude (claude.ai, Claude Desktop) lässt sich mit einer
+  1.2-Installation als Konnektor verbinden.
+- **Ursache:** Der Standard-Validator der offenen Client-Registrierung lehnt
+  jedes `scope` ab; claude.ai sendet die `scopes_supported` mit. Die
+  Ablehnung steht nur auf DEBUG im Log.
+- **Umgesetzt:** #326 auf `master`, per Cherry-pick auf `release/1.2`
+  (angefragte Scopes werden ignoriert, jeder Client erhält
+  `mcp:read mcp:write`, die Zustimmungsseite entscheidet); dort POM und beide
+  Dockerfiles auf `1.2.1`. Auf `master` nachgezogen: README, release.md,
+  Abnahmeprotokoll und dieser Eintrag; `master` bleibt auf `1.3.0-SNAPSHOT`.
+- **Geprüft:** `McpIntegrationTest` registriert mit `scope`; `./mvnw clean
+  verify` lokal auf `release/1.2.1` (404 Tests und JAR-Smoke-Test); PR- und
+  Tag-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was
