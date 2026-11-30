@@ -273,7 +273,7 @@
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcutil-jdk18on</artifactId>
-                <version>1.86</version>
+                <version>1.87</version>
             </dependency>
             <!-- OpenHTMLtoPDF 1.1.37 pins PDFBox 3.0.3; keep its xmpbox at the PDFBox version used above. -->
             <dependency>
