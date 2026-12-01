@@ -57,6 +57,16 @@ class McpIntegrationTest extends McpTestSupport {
         assertEquals(List.of("none"), JsonPath.read(serverMetadata.body(), "$.revocation_endpoint_auth_methods_supported"));
         assertEquals(Set.of("authorization_code", "refresh_token"),
                 Set.copyOf(JsonPath.<List<String>>read(serverMetadata.body(), "$.grant_types_supported")));
+        // Assistants in a browser send a CORS preflight to every endpoint first; none may end at the login page.
+        for (String path : List.of("/oauth2/register", "/oauth2/token", "/oauth2/revoke", "/oauth2/jwks",
+                "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/mcp", "/mcp")) {
+            var preflight = send(client, java.net.http.HttpRequest.newBuilder(java.net.URI.create(base() + path))
+                    .method("OPTIONS", java.net.http.HttpRequest.BodyPublishers.noBody())
+                    .header("Origin", "https://assistant.example.org").header("Access-Control-Request-Method", "POST")
+                    .header("Access-Control-Request-Headers", "content-type").build());
+            assertEquals(200, preflight.statusCode(), path);
+            assertEquals("https://assistant.example.org", preflight.headers().firstValue("Access-Control-Allow-Origin").orElse(null), path);
+        }
         assertTrue(JsonPath.<List<String>>read(serverMetadata.body(), "$.code_challenge_methods_supported").contains("S256"));
         var unauthenticated = postJson(client, base() + "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}");
         assertEquals(401, unauthenticated.statusCode());
