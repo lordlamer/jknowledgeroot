@@ -2011,6 +2011,26 @@ Index.
 - **Geprüft:** `McpIntegrationTest` registriert mit `scope`; `./mvnw verify`
   lokal auf `release/1.2.1`; PR-Lauf der CI.
 
+### R72 – Version 1.2.2 auf release/1.2 freigeben
+
+- [x] Vorbereitet am 1. Dezember 2026; der Tag `v1.2.2` wird nach dem Merge
+  vom Eigentümer gesetzt und veröffentlicht die Artefakte.
+- **Ziel:** Claude verbindet sich mit 1.2 als Konnektor; Fehler der
+  Anbindung stehen künftig mit Grund im Log.
+- **Ursache:** Auch mit 1.2.1 scheiterte die Registrierung. Die Metadaten
+  nannten nur Secret-Verfahren als `token_endpoint_auth_methods_supported`,
+  claude.ai registrierte sich danach als vertraulicher Client. Belegt über
+  das Apache-Log einer betroffenen Installation (gleiche 400-Antwort wie
+  eine Registrierung mit `client_secret_post`); Knowledgeroot selbst hatte
+  nichts geloggt.
+- **Umgesetzt:** #332 von `master` übernommen: Metadaten mit `none` und den
+  zwei unterstützten Grants, `McpOAuthLogFilter` mit einer Zeile je
+  OAuth-Schritt (INFO bei Erfolg, WARN mit Grund und Absender, Refresh nur
+  DEBUG, nie Codes oder Tokens). POM und beide Dockerfiles auf `1.2.2`,
+  README, [release.md](release.md) und Abnahmeprotokoll angepasst.
+- **Geprüft:** `McpIntegrationTest` prüft Metadaten und Logzeilen;
+  `./mvnw clean verify` lokal auf `release/1.2.2`; PR-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was
