@@ -1,5 +1,28 @@
 # Release und Freigabe
 
+Die Version **1.2.2** ist seit dem 1. Dezember 2026 als Tag `v1.2.2` auf
+Commit `3972c371cebdf5e2cb5c8f775b10bb4c7ec57d51` (`release/1.2`, Merge von
+PR #334) veröffentlicht: Der
+[Tag-Lauf 46760701766](https://github.com/lordlamer/jknowledgeroot/actions/runs/46760701766)
+bestand `verify`, und der Publish-Job hat beide Images auf Docker Hub gelegt
+(`lordlamer/knowledgeroot:v1.2.2`, Digest
+`sha256:4e1580a5991e5eeb43716e2db6167d8884df65e0c8364b5569a82aba108401b0`;
+`lordlamer/knowledgeroot:database-v1.2.2`, Digest
+`sha256:6995a5cb2dfc33990749eb43e9641b8c17cfc9031869913163a693f9d71524a6`)
+und das
+[GitHub-Release v1.2.2](https://github.com/lordlamer/jknowledgeroot/releases/tag/v1.2.2)
+mit `knowledgeroot-1.2.2.jar` (SHA-256
+`2e0f258a4bf5ca38c8943977738b7a43b131e45b86c84311a634a0d29887a2ab`),
+`SHA256SUMS`, Manifest und Auditberichten angelegt. Gegenüber 1.2.1 enthält sie
+#332: Die Metadaten des Autorisierungsservers boten unter
+`token_endpoint_auth_methods_supported` nur Secret-Verfahren an, nicht `none`;
+claude.ai registrierte sich daher als vertraulicher Client und wurde
+abgelehnt. Jetzt nennen die Metadaten nur, was angenommen wird (`none`,
+Grants `authorization_code` und `refresh_token`), und `McpOAuthLogFilter`
+schreibt jeden OAuth-Schritt eines Assistenten als INFO bzw. WARN mit Grund ins
+Log. Keine neuen Changesets und keine neuen Einstellungen; das Upgrade von
+1.2.0 oder 1.2.1 tauscht das App-Image.
+
 Die Version **1.2.1** ist seit dem 30. November 2026 als Tag `v1.2.1` auf
 Commit `df4952962ac6fea8b1ff54bed9b38b463acce9b1` (`release/1.2`, Merge von
 PR #331) veröffentlicht: Der

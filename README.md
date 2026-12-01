@@ -75,7 +75,7 @@ Website: [knowledgeroot.org](https://knowledgeroot.org) · Images: [Docker Hub](
 
 | Line | Version | Where | Contains |
 |---|---|---|---|
-| Stable | **1.2.1** | branch `release/1.2`, tag `v1.2.1` | Everything in 1.1 plus working copies with autosave, real-time collaborative editing, single sign-on through OpenID Connect, page templates, attachments through the client API and MCP, watching pages with notifications, full-text search including attachments and page export as PDF, Word and Markdown |
+| Stable | **1.2.2** | branch `release/1.2`, tag `v1.2.2` | Everything in 1.1 plus working copies with autosave, real-time collaborative editing, single sign-on through OpenID Connect, page templates, attachments through the client API and MCP, watching pages with notifications, full-text search including attachments and page export as PDF, Word and Markdown |
 | Previous | **1.1.0** | branch `release/1.1`, tag `v1.1.0` | Spaces, page tree, editor, history, page permissions, attachments, search, two-factor authentication, the MCP server, the client API, the graphite theme and six interface languages |
 | Older | **1.0.0** | branch `release/1.0`, tag `v1.0.0` | Without spaces, two-factor authentication, MCP server and client API; upgrading from 1.0 requires `KR_MASTER_KEY` |
 | Development | `1.3.0-SNAPSHOT` (`latest`) | branch `master` | The next line; not for production |
@@ -100,8 +100,8 @@ cp jknowledgeroot/deploy/production.env.example ~/knowledgeroot.env
 
 Edit `~/knowledgeroot.env` (keep it outside the repository and readable by you only):
 
-- `KR_APP_IMAGE=lordlamer/knowledgeroot:v1.2.1` and
-  `KR_DB_IMAGE=lordlamer/knowledgeroot:database-v1.2.1` (or the digests of a release)
+- `KR_APP_IMAGE=lordlamer/knowledgeroot:v1.2.2` and
+  `KR_DB_IMAGE=lordlamer/knowledgeroot:database-v1.2.2` (or the digests of a release)
 - three random database passwords and a random `KR_MASTER_KEY` of at least 32 characters
 - `KR_BOOTSTRAP_LOGIN` and `KR_BOOTSTRAP_PASSWORD` (16 to 128 characters) for the first
   administrator; there is no default account

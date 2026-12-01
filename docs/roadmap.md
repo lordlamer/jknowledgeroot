@@ -2024,6 +2024,30 @@ Index.
   verify` lokal auf `release/1.2.1` (404 Tests und JAR-Smoke-Test); PR- und
   Tag-Lauf der CI.
 
+### R72 – Version 1.2.2 auf release/1.2 freigeben
+
+- [x] Veröffentlicht am 1. Dezember 2026 als Tag `v1.2.2` auf `3972c37`
+  (Merge von PR #334), [Tag-Lauf 46760701766](https://github.com/lordlamer/jknowledgeroot/actions/runs/46760701766);
+  Digests und JAR-Prüfsumme in [release.md](release.md).
+- **Ziel:** Claude verbindet sich mit 1.2 als Konnektor; Fehler der
+  Anbindung stehen künftig mit Grund im Log.
+- **Ursache:** Auch mit 1.2.1 scheiterte die Registrierung. Die Metadaten
+  nannten nur Secret-Verfahren als `token_endpoint_auth_methods_supported`,
+  claude.ai registrierte sich danach als vertraulicher Client. Belegt über
+  das Apache-Log einer betroffenen Installation (gleiche 400-Antwort wie
+  eine Registrierung mit `client_secret_post`); Knowledgeroot selbst hatte
+  nichts geloggt.
+- **Umgesetzt:** #332 auf `master`, per Cherry-pick auf `release/1.2`:
+  Metadaten mit `none` und den zwei unterstützten Grants,
+  `McpOAuthLogFilter` mit einer Zeile je OAuth-Schritt (INFO bei Erfolg,
+  WARN mit Grund und Absender, Refresh nur DEBUG, nie Codes oder Tokens).
+  Auf `release/1.2` POM und beide Dockerfiles auf `1.2.2`; auf `master`
+  nachgezogen: README, release.md, Abnahmeprotokoll und dieser Eintrag;
+  `master` bleibt auf `1.3.0-SNAPSHOT`.
+- **Geprüft:** `McpIntegrationTest` prüft Metadaten und Logzeilen;
+  `./mvnw clean verify` lokal auf `release/1.2.2` (404 Tests und
+  JAR-Smoke-Test); PR- und Tag-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was
