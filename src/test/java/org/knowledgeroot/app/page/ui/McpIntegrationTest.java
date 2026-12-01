@@ -3,6 +3,9 @@ package org.knowledgeroot.app.page.ui;
 import com.jayway.jsonpath.JsonPath;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * the OAuth flow through the form login and the consent page, the tools as different users, and
  * the ways a connection ends (disconnect, password change, switch-off).
  */
+@ExtendWith(OutputCaptureExtension.class)
 class McpIntegrationTest extends McpTestSupport {
 
     @Test void switchedOffServerDoesNotExistAndSettingsValidateHosts() throws Exception {
@@ -34,7 +38,7 @@ class McpIntegrationTest extends McpTestSupport {
         login(editor).perform(get("/admin/settings")).andExpect(status().isForbidden());
     }
 
-    @Test void assistantsConnectThroughOAuthAndUseTheToolsWithTheUsersPermissions() throws Exception {
+    @Test void assistantsConnectThroughOAuthAndUseTheToolsWithTheUsersPermissions(CapturedOutput output) throws Exception {
         switchMcp(true, "claude.ai, *.claude.ai");
         var client = browser();
 
@@ -167,6 +171,18 @@ class McpIntegrationTest extends McpTestSupport {
         var rejectedRefresh = refresh(clientId, reader.refresh());
         assertEquals(400, rejectedRefresh.statusCode());
         assertEquals("invalid_grant", JsonPath.read(rejectedRefresh.body(), "$.error"));
+
+        // Every OAuth step left one line: INFO when it worked, WARN with the reason when not, never a secret.
+        String log = output.getAll();
+        assertTrue(log.contains("WARN") && log.contains("MCP client registration refused: HTTP 400 invalid_redirect_uri"), "foreign host");
+        assertTrue(log.contains("token_endpoint_auth_method=client_secret_basic"), "confidential client");
+        assertTrue(log.contains("MCP client registered: client_id=" + clientId), "registration");
+        assertTrue(log.contains("MCP authorization granted: client_id=" + clientId), "consent");
+        assertTrue(log.contains("MCP token issued: grant_type=authorization_code, client_id=" + clientId), "code exchange");
+        assertTrue(log.contains("MCP token request refused: HTTP 400 invalid_grant"), "spent refresh token");
+        assertTrue(log.contains("MCP access token rejected:"), "token after a password change");
+        for (String secret : List.of(reader.access(), reader.refresh(), editor.access(), editor.refresh()))
+            assertFalse(log.contains(secret), "no token in the log");
 
         // Switching the server off ends every connection.
         switchMcp(false, "claude.ai\n*.claude.ai");

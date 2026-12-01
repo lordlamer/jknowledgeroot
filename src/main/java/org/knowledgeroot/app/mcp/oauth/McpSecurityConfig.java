@@ -181,6 +181,8 @@ public class McpSecurityConfig {
                                     }
                                 }))))
                 .securityContext(context -> context.securityContextRepository(contextRepository))
+                // Outermost, so it sees the final status of every step, including the feature gate's 404.
+                .addFilterBefore(new McpOAuthLogFilter(contextRepository), SecurityContextHolderFilter.class)
                 .addFilterBefore(new McpFeatureGateFilter(mcpSettings), SecurityContextHolderFilter.class)
                 .addFilterBefore(new SessionUserValidationFilter(userContext, contextRepository), AnonymousAuthenticationFilter.class)
                 .addFilterBefore(new SecondFactorGateFilter(), AuthorizationFilter.class)
@@ -219,7 +221,7 @@ public class McpSecurityConfig {
                         .anyRequest().hasAuthority("SCOPE_" + McpUserToken.SCOPE_READ))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(new McpAuthenticationConverter(userContext)))
-                        .authenticationEntryPoint(entryPoint)
+                        .authenticationEntryPoint(McpOAuthLogFilter.logging(entryPoint))
                         .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(builder -> {
                             String origin = urls.currentOrigin().orElse("");
                             builder.resource(origin + McpUrls.MCP_PATH)

@@ -149,9 +149,17 @@ bekommt der Assistent eine Bitte zu warten.
   `grant_types_supported` `authorization_code` und `refresh_token`. Clients
   wie claude.ai wählen ihre Methode aus dieser Liste; standen dort die
   Secret-Verfahren, registrierten sie sich als vertraulicher Client und wurden
-  abgelehnt. Abgelehnte Registrierungen stehen mit Grund, Client-Name,
-  Rückkehr-URIs und Methode auf INFO im Log, weil Assistenten den Grund
-  meist nicht anzeigen.
+  abgelehnt.
+- **Protokoll:** Assistenten zeigen den Grund einer Ablehnung meist nicht
+  an, deshalb schreibt `McpOAuthLogFilter` je Schritt eine Zeile ins Log,
+  INFO bei Erfolg und WARN mit Grund und Absender (IP, User-Agent):
+  `MCP client registered` bzw. `MCP client registration refused` (mit
+  Client-Name, Rückkehr-URIs und `token_endpoint_auth_method`),
+  `MCP authorization granted`/`refused` (mit Benutzer), `MCP token issued`
+  bzw. `MCP token request refused`, `MCP token revoked` und
+  `MCP access token rejected` für `/mcp`-Aufrufe mit ungültigem Token.
+  Erneuerungen per Refresh-Token stehen nur auf DEBUG. Codes, Tokens und
+  PKCE-Verifier werden nie geloggt.
 - **Anmeldung:** Authorization Code mit PKCE (S256) über den normalen
   Formular-Login einschließlich zweitem Faktor; `/login/success` führt den
   OAuth-Ablauf fort. Zustimmungsseite `/oauth2/consent`.
