@@ -1,5 +1,25 @@
 # Release und Freigabe
 
+Die Version **1.2.1** ist seit dem 30. November 2026 als Tag `v1.2.1` auf
+Commit `df4952962ac6fea8b1ff54bed9b38b463acce9b1` (`release/1.2`, Merge von
+PR #331) veröffentlicht: Der
+[Tag-Lauf 46375622143](https://github.com/lordlamer/jknowledgeroot/actions/runs/46375622143)
+bestand `verify`, und der Publish-Job hat beide Images auf Docker Hub gelegt
+(`lordlamer/knowledgeroot:v1.2.1`, Digest
+`sha256:7551954dceadae6d33e78b15a4fd0040c0c60408d0aa04466b36e5e32aad3920`;
+`lordlamer/knowledgeroot:database-v1.2.1`, Digest
+`sha256:0c569fa4e98a0872d5c2fc9ccfcfeb955c1d8e97da77f834d0826bf64bda7a3f`)
+und das
+[GitHub-Release v1.2.1](https://github.com/lordlamer/jknowledgeroot/releases/tag/v1.2.1)
+mit `knowledgeroot-1.2.1.jar` (SHA-256
+`bd60e3be354fdfed2fe12fbd2f873e5eaa1fee9dd146cb1ad16031ad0b38be54`),
+`SHA256SUMS`, Manifest und Auditberichten angelegt. Gegenüber 1.2.0 enthält sie
+nur die Korrektur der MCP-Client-Registrierung (#326): claude.ai schickt bei
+der Registrierung die `scopes_supported` als `scope` mit, was 1.2.0 mit
+`invalid_scope` ablehnte, so dass sich Claude nicht als Konnektor verbinden
+ließ. Keine neuen Changesets und keine neuen Einstellungen; das Upgrade von
+1.2.0 tauscht das App-Image.
+
 Die Version **1.2.0** ist seit dem 29. November 2026 als Tag `v1.2.0` auf
 Commit `96487b7e0aa8a8ed6b4dca83ae0ca8e552874133` (`release/1.2`, Merge von
 PR #321) veröffentlicht: Der
