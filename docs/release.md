@@ -1,5 +1,20 @@
 # Release und Freigabe
 
+Die Version **1.2.2** ist auf `release/1.2` vorbereitet: POM und beide
+Dockerfiles tragen `1.2.2`. Sie enthält gegenüber 1.2.1 die zweite Korrektur
+der MCP-Anbindung und ein Protokoll der OAuth-Schritte (#332): Die Metadaten
+des Autorisierungsservers boten unter `token_endpoint_auth_methods_supported`
+nur Secret-Verfahren an, nicht `none`; claude.ai registrierte sich daher als
+vertraulicher Client und wurde abgelehnt. Jetzt nennen die Metadaten nur, was
+angenommen wird (`none`, Grants `authorization_code` und `refresh_token`).
+Registrierung, Autorisierung, Token-Ausgabe, Widerruf und abgelehnte Tokens
+an `/mcp` stehen als INFO bzw. WARN mit Grund im Log. Keine neuen Changesets
+und keine neuen Einstellungen; das Upgrade von 1.2.0 oder 1.2.1 tauscht das
+App-Image. Der Tag `v1.2.2` auf dem Merge-Commit veröffentlicht
+`lordlamer/knowledgeroot:v1.2.2` und `database-v1.2.2` sowie das
+GitHub-Release mit `knowledgeroot-1.2.2.jar` und `SHA256SUMS`; Lauf-ID,
+Digests und JAR-Prüfsumme werden danach auf `master` nachgetragen.
+
 Die Version **1.2.1** ist auf `release/1.2` vorbereitet: POM und beide
 Dockerfiles tragen `1.2.1`. Sie enthält gegenüber 1.2.0 nur die Korrektur der
 MCP-Client-Registrierung (#326): claude.ai schickt bei der Registrierung die
