@@ -24,6 +24,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
@@ -162,7 +163,15 @@ public class McpSecurityConfig {
                                 .authorizationRequestConverters(converters -> converters.replaceAll(McpPrincipalConverter::new)))
                         .authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(builder -> builder
                                 .claim("registration_endpoint", AuthorizationServerContextHolder.getContext().getIssuer() + REGISTRATION_PATH)
-                                .claim("scopes_supported", List.of(McpUserToken.SCOPE_READ, McpUserToken.SCOPE_WRITE))))
+                                .claim("scopes_supported", List.of(McpUserToken.SCOPE_READ, McpUserToken.SCOPE_WRITE))
+                                // Only what registration accepts: clients such as claude.ai pick their method from this list.
+                                .tokenEndpointAuthenticationMethods(methods -> { methods.clear(); methods.add(ClientAuthenticationMethod.NONE.getValue()); })
+                                .tokenRevocationEndpointAuthenticationMethods(methods -> { methods.clear(); methods.add(ClientAuthenticationMethod.NONE.getValue()); })
+                                .grantTypes(grants -> {
+                                    grants.clear();
+                                    grants.add(AuthorizationGrantType.AUTHORIZATION_CODE.getValue());
+                                    grants.add(AuthorizationGrantType.REFRESH_TOKEN.getValue());
+                                })))
                         .clientRegistrationEndpoint(registration -> registration
                                 .openRegistrationAllowed(true)
                                 .authenticationProviders(providers -> providers.forEach(provider -> {

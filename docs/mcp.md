@@ -143,7 +143,15 @@ bekommt der Assistent eine Bitte zu warten.
   sein; alle Clients erhalten dieselben Scopes, Zustimmungspflicht und
   Token-Laufzeiten. Ein mitgeschicktes `scope` (claude.ai sendet die
   `scopes_supported`) wird ignoriert statt abgelehnt; welche Scopes gelten,
-  entscheidet die Zustimmungsseite.
+  entscheidet die Zustimmungsseite. Die Metadaten nennen nur, was angenommen
+  wird: `token_endpoint_auth_methods_supported` und
+  `revocation_endpoint_auth_methods_supported` sind `["none"]`,
+  `grant_types_supported` `authorization_code` und `refresh_token`. Clients
+  wie claude.ai wählen ihre Methode aus dieser Liste; standen dort die
+  Secret-Verfahren, registrierten sie sich als vertraulicher Client und wurden
+  abgelehnt. Abgelehnte Registrierungen stehen mit Grund, Client-Name,
+  Rückkehr-URIs und Methode auf INFO im Log, weil Assistenten den Grund
+  meist nicht anzeigen.
 - **Anmeldung:** Authorization Code mit PKCE (S256) über den normalen
   Formular-Login einschließlich zweitem Faktor; `/login/success` führt den
   OAuth-Ablauf fort. Zustimmungsseite `/oauth2/consent`.

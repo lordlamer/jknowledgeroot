@@ -48,6 +48,11 @@ class McpIntegrationTest extends McpTestSupport {
         assertEquals(200, serverMetadata.statusCode());
         assertEquals(base() + "/oauth2/register", JsonPath.read(serverMetadata.body(), "$.registration_endpoint"));
         assertEquals(base() + "/oauth2/token", JsonPath.read(serverMetadata.body(), "$.token_endpoint"));
+        // Clients pick their registration from these lists: only what the server accepts.
+        assertEquals(List.of("none"), JsonPath.read(serverMetadata.body(), "$.token_endpoint_auth_methods_supported"));
+        assertEquals(List.of("none"), JsonPath.read(serverMetadata.body(), "$.revocation_endpoint_auth_methods_supported"));
+        assertEquals(Set.of("authorization_code", "refresh_token"),
+                Set.copyOf(JsonPath.<List<String>>read(serverMetadata.body(), "$.grant_types_supported")));
         assertTrue(JsonPath.<List<String>>read(serverMetadata.body(), "$.code_challenge_methods_supported").contains("S256"));
         var unauthenticated = postJson(client, base() + "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}");
         assertEquals(401, unauthenticated.statusCode());
