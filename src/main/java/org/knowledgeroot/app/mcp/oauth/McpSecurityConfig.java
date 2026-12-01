@@ -24,6 +24,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
@@ -162,7 +163,15 @@ public class McpSecurityConfig {
                                 .authorizationRequestConverters(converters -> converters.replaceAll(McpPrincipalConverter::new)))
                         .authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(builder -> builder
                                 .claim("registration_endpoint", AuthorizationServerContextHolder.getContext().getIssuer() + REGISTRATION_PATH)
-                                .claim("scopes_supported", List.of(McpUserToken.SCOPE_READ, McpUserToken.SCOPE_WRITE))))
+                                .claim("scopes_supported", List.of(McpUserToken.SCOPE_READ, McpUserToken.SCOPE_WRITE))
+                                // Only what registration accepts: clients such as claude.ai pick their method from this list.
+                                .tokenEndpointAuthenticationMethods(methods -> { methods.clear(); methods.add(ClientAuthenticationMethod.NONE.getValue()); })
+                                .tokenRevocationEndpointAuthenticationMethods(methods -> { methods.clear(); methods.add(ClientAuthenticationMethod.NONE.getValue()); })
+                                .grantTypes(grants -> {
+                                    grants.clear();
+                                    grants.add(AuthorizationGrantType.AUTHORIZATION_CODE.getValue());
+                                    grants.add(AuthorizationGrantType.REFRESH_TOKEN.getValue());
+                                })))
                         .clientRegistrationEndpoint(registration -> registration
                                 .openRegistrationAllowed(true)
                                 .authenticationProviders(providers -> providers.forEach(provider -> {
@@ -172,6 +181,8 @@ public class McpSecurityConfig {
                                     }
                                 }))))
                 .securityContext(context -> context.securityContextRepository(contextRepository))
+                // Outermost, so it sees the final status of every step, including the feature gate's 404.
+                .addFilterBefore(new McpOAuthLogFilter(contextRepository), SecurityContextHolderFilter.class)
                 .addFilterBefore(new McpFeatureGateFilter(mcpSettings), SecurityContextHolderFilter.class)
                 .addFilterBefore(new SessionUserValidationFilter(userContext, contextRepository), AnonymousAuthenticationFilter.class)
                 .addFilterBefore(new SecondFactorGateFilter(), AuthorizationFilter.class)
@@ -210,7 +221,7 @@ public class McpSecurityConfig {
                         .anyRequest().hasAuthority("SCOPE_" + McpUserToken.SCOPE_READ))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(new McpAuthenticationConverter(userContext)))
-                        .authenticationEntryPoint(entryPoint)
+                        .authenticationEntryPoint(McpOAuthLogFilter.logging(entryPoint))
                         .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(builder -> {
                             String origin = urls.currentOrigin().orElse("");
                             builder.resource(origin + McpUrls.MCP_PATH)
