@@ -57,7 +57,10 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
@@ -74,6 +77,9 @@ import java.util.Set;
 @EnableScheduling
 public class McpSecurityConfig {
     static final String REGISTRATION_PATH = "/oauth2/register";
+    /** Authorization server endpoints that assistants in a browser call cross-origin, preflight included. */
+    static final List<String> AUTHORIZATION_SERVER_CORS_PATHS = List.of("/oauth2/token", REGISTRATION_PATH, "/oauth2/jwks",
+            "/oauth2/revoke", "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/**");
 
     @Bean
     RegisteredClientRepository registeredClientRepository(JdbcTemplate jdbc) {
@@ -151,7 +157,11 @@ public class McpSecurityConfig {
         var authorizationServer = new OAuth2AuthorizationServerConfigurer();
         var htmlRequests = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
         htmlRequests.setIgnoredMediaTypes(Set.of(MediaType.ALL));
-        http.securityMatcher(authorizationServer.getEndpointsMatcher())
+        // The endpoints matcher only knows each endpoint's own methods. Browser-based assistants send a CORS
+        // preflight first; without this it fell through to the web chain and was redirected to /login.
+        var preflights = new OrRequestMatcher(AUTHORIZATION_SERVER_CORS_PATHS.stream()
+                .map(path -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.OPTIONS, path)).toList());
+        http.securityMatcher(new OrRequestMatcher(authorizationServer.getEndpointsMatcher(), preflights))
                 .with(authorizationServer, server -> server
                         .authorizationServerSettings(settings)
                         .tokenGenerator(tokenGenerator)
@@ -190,6 +200,8 @@ public class McpSecurityConfig {
                 // Open registration needs no token; every other endpoint authenticates the user or the client itself.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, REGISTRATION_PATH).permitAll()
+                        // Preflights carry no credentials; the CORS filter answers them before this point.
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated())
                 // Browsers arriving at /oauth2/authorize sign in first; assistants calling the token endpoint get a plain status.
                 .exceptionHandling(exceptions -> exceptions
@@ -241,10 +253,10 @@ public class McpSecurityConfig {
         configuration.setExposedHeaders(List.of("WWW-Authenticate", "Mcp-Session-Id", "Mcp-Protocol-Version"));
         configuration.setMaxAge(3600L);
         var source = new UrlBasedCorsConfigurationSource();
-        for (String path : List.of(McpUrls.MCP_PATH, McpUrls.MCP_PATH + "/**", "/.well-known/**", "/oauth2/token",
-                REGISTRATION_PATH, "/oauth2/jwks", "/oauth2/revoke")) {
+        for (String path : List.of(McpUrls.MCP_PATH, McpUrls.MCP_PATH + "/**", "/.well-known/**")) {
             source.registerCorsConfiguration(path, configuration);
         }
+        for (String path : AUTHORIZATION_SERVER_CORS_PATHS) source.registerCorsConfiguration(path, configuration);
         return source;
     }
 }

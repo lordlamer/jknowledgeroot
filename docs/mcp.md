@@ -178,6 +178,12 @@ bekommt der Assistent eine Bitte zu warten.
   Sitzungen), ohne Cookies und ohne CSRF; mehrere Instanzen hinter einem
   Load-Balancer brauchen keine Sticky Sessions. Tool-Aufrufe laufen im
   Request-Thread mit dem Security-Kontext des Tokens.
+- **CORS:** Assistenten, die im Browser laufen, rufen Metadaten,
+  Registrierung, Token, JWKS, Widerruf und `/mcp` von fremder Origin auf.
+  Die Preflights (`OPTIONS`) beantwortet der CORS-Filter der jeweiligen
+  Kette mit `200`; bis 1.2.2 landeten die Preflights auf den Endpunkten des
+  Autorisierungsservers in der Web-Kette und wurden zu `/login`
+  umgeleitet. Cookies sind nicht beteiligt.
 - **Aufräumen:** Stündlich werden Autorisierungen gelöscht, deren Tokens
   seit einem Tag abgelaufen sind, und Registrierungen ohne Autorisierung,
   die älter als eine Woche sind.
