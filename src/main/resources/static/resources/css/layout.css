@@ -2297,3 +2297,57 @@ body.kr-dark .kr-upload-error { background: #3a1e1e; color: #fca5a5; }
 .kr-watched { list-style: none; margin: 0 0 12px; padding: 0; }
 .kr-watched li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--kr-border); }
 @media (max-width: 640px) { .kr-notifications li { grid-template-columns: 1fr; } .kr-notification-detail { grid-column: 1; } }
+
+/* Group memberships on the admin pages for users and groups */
+.kr-group-card .kr-gc-members { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--kr-text-2); }
+.kr-group-card .kr-gc-count { font-weight: 600; }
+.kr-group-card .kr-gc-logins { color: var(--kr-text-3); min-width: 0; overflow-wrap: anywhere; }
+
+/* Tom Select (member fields) in the Knowledgeroot look, light and dark */
+.kr-field .ts-wrapper { width: 100%; }
+.kr-field .ts-wrapper .ts-control {
+    min-height: 36px;
+    padding: 4px 34px 4px 8px;
+    background: var(--kr-surface);
+    border: 1px solid var(--kr-border);
+    border-radius: 7px;
+    color: var(--kr-text);
+    font-size: 14px;
+    box-shadow: none;
+}
+.kr-field .ts-wrapper.focus .ts-control { border-color: var(--kr-text-3); box-shadow: var(--kr-focus); }
+.kr-field .ts-control input[type=text],
+.kr-field .ts-control input {
+    width: auto;
+    min-width: 8rem;
+    height: 26px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--kr-text);
+    box-shadow: none;
+}
+.kr-field .ts-wrapper.multi .ts-control > .item {
+    background: var(--kr-surface-2);
+    border: 1px solid var(--kr-border);
+    border-radius: 6px;
+    color: var(--kr-text);
+    padding: 1px 0 1px 8px;
+    margin: 2px 4px 2px 0;
+}
+.kr-field .ts-wrapper.multi .ts-control > .item.active { background: var(--kr-accent-soft); border-color: var(--kr-accent-soft); color: var(--kr-text); }
+.kr-field .ts-wrapper.plugin-remove_button .item .remove { border-left-color: var(--kr-border); color: var(--kr-text-3); }
+.kr-field .ts-wrapper.plugin-remove_button .item .remove:hover { background: transparent; color: var(--kr-text); }
+.kr-field .ts-dropdown {
+    background: var(--kr-surface);
+    border: 1px solid var(--kr-border);
+    border-radius: 7px;
+    color: var(--kr-text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+    margin-top: 4px;
+}
+.kr-field .ts-dropdown .option,
+.kr-field .ts-dropdown .no-results { padding: 8px 12px; }
+.kr-field .ts-dropdown .active { background: var(--kr-surface-2); color: var(--kr-text); }
+.kr-field .ts-dropdown .no-results,
+.kr-ts-hint { color: var(--kr-text-3); }

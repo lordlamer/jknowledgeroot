@@ -439,9 +439,63 @@ class ApplicationSmokeIT {
             assertTrue(page.locator("#content ins, #content del").count() > 0);
             page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/product-version-compare.png")).setFullPage(true));
             browserSidebarPagination(page, server, jdbc);
+            browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
         }
+    }
+
+    /** Group memberships on the admin pages: the member field with suggestions, remove marks, the group card and the user's group field. */
+    private void browserGroupMembers(Page page, TestServer server, JdbcTemplate jdbc) {
+        for (String[] user : new String[][]{{"member.anna", "Anna", "Berg"}, {"member.bert", "Bert", "Stein"}}) {
+            jdbc.update("INSERT INTO user (login,first_name,last_name,password,active,created_by,create_date,changed_by,change_date) "
+                    + "VALUES (?,?,?,'x',TRUE,1,NOW(),1,NOW())", user[0], user[1], user[2]);
+        }
+        int anna = jdbc.queryForObject("SELECT id FROM user WHERE login='member.anna'", Integer.class);
+        int bert = jdbc.queryForObject("SELECT id FROM user WHERE login='member.bert'", Integer.class);
+        jdbc.update("INSERT INTO `group` (name,description,active,created_by,create_date,changed_by,change_date) "
+                + "VALUES ('Browser group','',TRUE,1,NOW(),1,NOW())");
+        int group = jdbc.queryForObject("SELECT id FROM `group` WHERE name='Browser group'", Integer.class);
+        jdbc.update("INSERT INTO group_member (group_id,member_id,member_type) VALUES (?,?,'user')", group, bert);
+
+        page.navigate(uri(server, "/admin/groups").toString());
+        // Through htmx, so the field must be set up for swapped content as well.
+        page.locator(".kr-group-card", new Page.LocatorOptions().setHasText("Browser group")).getByRole(AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName("Edit")).click();
+        page.waitForSelector("#members + .ts-wrapper");
+        // Current members are chips in the field, like the groups on the user page.
+        var chips = page.locator(".ts-control .item");
+        assertThat(chips).hasCount(1);
+        assertThat(chips.first()).containsText("member.bert (Bert Stein)");
+        // Opens with users listed before anything is typed; typing narrows the list.
+        page.locator("#members + .ts-wrapper .ts-control").click();
+        assertThat(page.locator(".ts-dropdown .option", new Page.LocatorOptions().setHasText("member.anna"))).isVisible();
+        page.locator("#members-ts-control").pressSequentially("anna");
+        page.locator(".ts-dropdown .option", new Page.LocatorOptions().setHasText("member.anna")).click();
+        page.keyboard().press("Escape");
+        assertThat(chips).hasCount(2);
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/admin-group-members.png")).setFullPage(true));
+        chips.filter(new Locator.FilterOptions().setHasText("member.bert")).locator(".remove").click();
+        assertThat(chips).hasCount(1);
+        assertThat(chips.first()).containsText("member.anna (Anna Berg)");
+        page.locator("#content button[type=submit].accent").click();
+        page.waitForSelector(".kr-group-grid");
+        assertEquals(List.of(anna), jdbc.queryForList(
+                "SELECT member_id FROM group_member WHERE group_id=? AND member_type='user'", Integer.class, group));
+        var card = page.locator(".kr-group-card", new Page.LocatorOptions().setHasText("Browser group"));
+        assertThat(card.locator(".kr-gc-members")).containsText("1 member");
+        assertThat(card.locator(".kr-gc-members")).containsText("member.anna");
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/admin-groups.png")).setFullPage(true));
+
+        page.navigate(uri(server, "/admin/users/" + anna).toString());
+        page.waitForSelector("#groups + .ts-wrapper");
+        assertThat(page.locator(".ts-control .item")).hasCount(1);
+        assertThat(page.locator(".ts-control .item")).containsText("Browser group");
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/admin-user-groups.png")).setFullPage(true));
+        page.locator(".ts-control .item .remove").click();
+        page.locator("#content button[type=submit].accent").click();
+        page.waitForFunction("() => !document.querySelector('#groups')");
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM group_member WHERE member_id=? AND member_type='user'", Integer.class, anna));
     }
 
     /** Page templates (R65): the space administrator creates one, "New page" offers it and the editor takes its content. */
