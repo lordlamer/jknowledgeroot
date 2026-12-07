@@ -72,6 +72,19 @@
             <label for="localLogin" style="margin:0" th:text="#{admin.user-edit.local-login}">Allow sign-in with the local password</label>
         </div>
         <small th:text="#{admin.user-edit.local-login.hint}">Off: this account can only sign in through single sign-on.</small>
+        <div class="kr-field mt-4">
+            <input type="hidden" name="groupsPresent" value="true">
+            <fieldset class="kr-member-list">
+                <legend th:text="#{common.groups}">Groups</legend>
+                <p class="kr-member-hint" th:if="${#lists.isEmpty(groups)}" th:text="#{admin.user-edit.groups.none}">No groups yet.</p>
+                <label th:each="group : ${groups}">
+                    <input class="form-check-input" type="checkbox" name="groupIds" th:value="${group.getId().value()}"
+                           th:checked="${memberOf.contains(group.getId().value())}">
+                    <span th:text="${group.getName()}">group</span>
+                    <span class="kr-member-hint" th:if="${group.getActive() == false}" th:text="#{admin.groups.inactive}">Inactive</span>
+                </label>
+            </fieldset>
+        </div>
     </div>
 </form>
 <section class="kr-editor-pane mt-4" aria-labelledby="sso-heading" th:if="${identity != null}">

@@ -29,6 +29,7 @@ public class AdminController {
     private final org.knowledgeroot.app.security.mfa.SecondFactorService secondFactors;
     private final org.knowledgeroot.app.space.SpaceService spaces;
     private final org.knowledgeroot.app.security.oidc.OidcAccountService oidcAccounts;
+    private final org.knowledgeroot.app.security.user.db.GroupMembershipService memberships;
 
     /**
      * get all users
@@ -109,6 +110,11 @@ public class AdminController {
         );
         model.addAttribute("mfa", secondFactors.status(id));
         model.addAttribute("identity", oidcAccounts.identityOf(id).orElse(null));
+        // Inactive groups are listed too, so saving the form keeps memberships in them.
+        var existingGroups = new GroupFilter();
+        existingGroups.setDeleted(false);
+        model.addAttribute("groups", groupImpl.listGroups(existingGroups));
+        model.addAttribute("memberOf", memberships.groupsOfUser(id));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/user/edit :: body";
@@ -126,7 +132,9 @@ public class AdminController {
     }
 
     @PostMapping("/admin/users/{id}")
-    public String updateUser(@PathVariable Integer id, UserDto userDto) {
+    public String updateUser(@PathVariable Integer id, UserDto userDto,
+                             @RequestParam(required = false) java.util.List<Integer> groupIds,
+                             @RequestParam(required = false) Boolean groupsPresent) {
         // load user
         User user = userImpl.findById(new UserId(id));
 
@@ -148,6 +156,8 @@ public class AdminController {
         }
 
         userImpl.updateUser(user);
+        // Only the user form carries the group list; other callers leave the memberships alone.
+        if (Boolean.TRUE.equals(groupsPresent)) memberships.setGroupsOfUser(id, groupIds);
 
         log.debug("User updated: id={}, login={}", id, user.getLogin());
 
@@ -228,7 +238,9 @@ public class AdminController {
     }
 
     @PostMapping("/admin/groups/{id}")
-    public String updateGroup(@PathVariable Integer id, GroupDto groupDto) {
+    public String updateGroup(@PathVariable Integer id, GroupDto groupDto,
+                              @RequestParam(required = false) java.util.List<Integer> userIds,
+                              @RequestParam(required = false) Boolean membersPresent) {
         // load group
         Group group = groupImpl.findById(new GroupId(id));
 
@@ -237,6 +249,8 @@ public class AdminController {
         group.setDescription(groupDto.getDescription());
 
         groupImpl.updateGroup(group);
+        // Only the group form carries the member list; other callers leave the memberships alone.
+        if (Boolean.TRUE.equals(membersPresent)) memberships.setUsersOfGroup(id, userIds);
 
         log.debug("Group updated: {}", group);
 
@@ -257,6 +271,11 @@ public class AdminController {
                 "group",
                 groupImpl.findById(new GroupId(id))
         );
+        // Inactive users are listed too, so saving the form keeps their memberships.
+        var existingUsers = new UserFilter();
+        existingUsers.setDeleted(false);
+        model.addAttribute("users", userImpl.listUsers(existingUsers));
+        model.addAttribute("members", memberships.usersOfGroup(id));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/group/edit :: body";
@@ -316,13 +335,21 @@ public class AdminController {
 
     private void permissionsModel(Model model) {
         model.addAttribute("spaceCreators", spaces.spaceCreators());
-        var activeUsers = new UserFilter();
-        activeUsers.setActive(true);
-        activeUsers.setDeleted(false);
-        model.addAttribute("users", userImpl.listUsers(activeUsers));
-        var activeGroups = new org.knowledgeroot.app.security.user.api.filter.GroupFilter();
-        activeGroups.setActive(true);
-        activeGroups.setDeleted(false);
-        model.addAttribute("groups", groupImpl.listGroups(activeGroups));
+        model.addAttribute("users", userImpl.listUsers(activeUsers()));
+        model.addAttribute("groups", groupImpl.listGroups(activeGroups()));
+    }
+
+    private static UserFilter activeUsers() {
+        var filter = new UserFilter();
+        filter.setActive(true);
+        filter.setDeleted(false);
+        return filter;
+    }
+
+    private static GroupFilter activeGroups() {
+        var filter = new GroupFilter();
+        filter.setActive(true);
+        filter.setDeleted(false);
+        return filter;
     }
 }

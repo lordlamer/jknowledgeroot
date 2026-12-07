@@ -36,6 +36,21 @@
             <label for="description" th:text="#{common.description}">Description</label>
             <textarea id="description" name="description" rows="4">[[${group.getDescription()}]]</textarea>
         </div>
+        <div class="kr-field">
+            <input type="hidden" name="membersPresent" value="true">
+            <fieldset class="kr-member-list">
+                <legend th:text="#{admin.group-edit.members}">Members</legend>
+                <p class="kr-member-hint" th:if="${#lists.isEmpty(users)}" th:text="#{admin.group-edit.members.none}">No users yet.</p>
+                <label th:each="member : ${users}">
+                    <input class="form-check-input" type="checkbox" name="userIds" th:value="${member.getId().value()}"
+                           th:checked="${members.contains(member.getId().value())}">
+                    <span th:text="${member.getLogin()}">login</span>
+                    <span class="kr-member-hint" th:if="${member.getFirstName() != null or member.getLastName() != null}"
+                          th:text="${(member.getFirstName() ?: '') + ' ' + (member.getLastName() ?: '')}">name</span>
+                    <span class="kr-member-hint" th:if="${member.getActive() == false}" th:text="#{admin.users.inactive}">Inactive</span>
+                </label>
+            </fieldset>
+        </div>
     </div>
 </form>
 </body>

@@ -2297,3 +2297,9 @@ body.kr-dark .kr-upload-error { background: #3a1e1e; color: #fca5a5; }
 .kr-watched { list-style: none; margin: 0 0 12px; padding: 0; }
 .kr-watched li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--kr-border); }
 @media (max-width: 640px) { .kr-notifications li { grid-template-columns: 1fr; } .kr-notification-detail { grid-column: 1; } }
+
+/* Group memberships on the admin pages for users and groups */
+.kr-member-list { border: 1px solid var(--kr-border); border-radius: 7px; margin: 0; padding: 6px 12px; max-height: 320px; overflow-y: auto; }
+.kr-member-list legend { font-size: 12px; font-weight: 600; color: var(--kr-text-2); letter-spacing: .02em; float: none; width: auto; padding: 0 4px; margin: 0; }
+.kr-field .kr-member-list label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0; font-size: 14px; font-weight: 400; color: var(--kr-text); letter-spacing: normal; }
+.kr-member-list .kr-member-hint { color: var(--kr-text-2); }
