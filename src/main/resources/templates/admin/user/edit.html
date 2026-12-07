@@ -74,16 +74,15 @@
         <small th:text="#{admin.user-edit.local-login.hint}">Off: this account can only sign in through single sign-on.</small>
         <div class="kr-field mt-4">
             <input type="hidden" name="groupsPresent" value="true">
-            <fieldset class="kr-member-list">
-                <legend th:text="#{common.groups}">Groups</legend>
-                <p class="kr-member-hint" th:if="${#lists.isEmpty(groups)}" th:text="#{admin.user-edit.groups.none}">No groups yet.</p>
-                <label th:each="group : ${groups}">
-                    <input class="form-check-input" type="checkbox" name="groupIds" th:value="${group.getId().value()}"
-                           th:checked="${memberOf.contains(group.getId().value())}">
-                    <span th:text="${group.getName()}">group</span>
-                    <span class="kr-member-hint" th:if="${group.getActive() == false}" th:text="#{admin.groups.inactive}">Inactive</span>
-                </label>
-            </fieldset>
+            <label for="groups" th:text="#{common.groups}">Groups</label>
+            <select id="groups" name="groupIds" multiple data-kr-select
+                    th:data-no-results="#{admin.user-edit.groups.search.none}" th:data-remove-label="#{admin.group-edit.members.unselect}"
+                    th:placeholder="#{admin.user-edit.groups.placeholder}">
+                <option th:each="group : ${groups}" th:value="${group.getId().value()}"
+                        th:selected="${memberOf.contains(group.getId().value())}"
+                        th:text="${group.getActive() == false ? group.getName() + ' (' + #messages.msg('admin.groups.inactive') + ')' : group.getName()}">group</option>
+            </select>
+            <small th:if="${#lists.isEmpty(groups)}" th:text="#{admin.user-edit.groups.none}">No groups yet.</small>
         </div>
     </div>
 </form>

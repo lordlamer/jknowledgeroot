@@ -38,18 +38,16 @@
         </div>
         <div class="kr-field">
             <input type="hidden" name="membersPresent" value="true">
-            <fieldset class="kr-member-list">
-                <legend th:text="#{admin.group-edit.members}">Members</legend>
-                <p class="kr-member-hint" th:if="${#lists.isEmpty(users)}" th:text="#{admin.group-edit.members.none}">No users yet.</p>
-                <label th:each="member : ${users}">
-                    <input class="form-check-input" type="checkbox" name="userIds" th:value="${member.getId().value()}"
-                           th:checked="${members.contains(member.getId().value())}">
-                    <span th:text="${member.getLogin()}">login</span>
-                    <span class="kr-member-hint" th:if="${member.getFirstName() != null or member.getLastName() != null}"
-                          th:text="${(member.getFirstName() ?: '') + ' ' + (member.getLastName() ?: '')}">name</span>
-                    <span class="kr-member-hint" th:if="${member.getActive() == false}" th:text="#{admin.users.inactive}">Inactive</span>
-                </label>
-            </fieldset>
+            <label for="members" th:text="#{admin.group-edit.members.heading}">Members</label>
+            <select id="members" name="userIds" multiple data-kr-select
+                    th:data-search-url="'/admin/groups/' + ${group.getId()} + '/member-candidates'"
+                    th:data-no-results="#{admin.group-edit.members.search.none}" th:data-remove-label="#{admin.group-edit.members.unselect}"
+                    th:placeholder="#{admin.group-edit.members.search.placeholder}">
+                <option th:each="member : ${members}" th:value="${member.id()}" selected
+                        th:text="${(member.name().isEmpty() ? member.login() : member.login() + ' (' + member.name() + ')')
+                                  + (member.active() ? '' : ' – ' + #messages.msg('admin.users.inactive'))}">login (name)</option>
+            </select>
+            <small th:text="#{admin.group-edit.members.hint}">Changes to the members are saved with Save.</small>
         </div>
     </div>
 </form>

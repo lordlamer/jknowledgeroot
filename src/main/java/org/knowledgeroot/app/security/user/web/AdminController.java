@@ -22,6 +22,11 @@ import java.time.LocalDateTime;
 @Slf4j
 @RequiredArgsConstructor
 public class AdminController {
+    /** Logins shown on a group card before "+n more". */
+    private static final int SHOWN_MEMBERS = 5;
+    /** Suggestions offered in the member field of a group. */
+    private static final int CANDIDATE_LIMIT = 50;
+
     private final UserDao userImpl;
     private final org.knowledgeroot.app.i18n.UiMessages uiMessages;
     private final GroupDao groupImpl;
@@ -193,6 +198,7 @@ public class AdminController {
                         new GroupFilter()
                 )
         );
+        model.addAttribute("memberSummaries", memberships.summaries(SHOWN_MEMBERS));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/groups :: body";
@@ -249,8 +255,8 @@ public class AdminController {
         group.setDescription(groupDto.getDescription());
 
         groupImpl.updateGroup(group);
-        // Only the group form carries the member list; other callers leave the memberships alone.
-        if (Boolean.TRUE.equals(membersPresent)) memberships.setUsersOfGroup(id, userIds);
+        // Only forms that show the member field set members; an empty selection then removes them all.
+        if (Boolean.TRUE.equals(membersPresent)) memberships.setMembers(id, userIds);
 
         log.debug("Group updated: {}", group);
 
@@ -271,17 +277,23 @@ public class AdminController {
                 "group",
                 groupImpl.findById(new GroupId(id))
         );
-        // Inactive users are listed too, so saving the form keeps their memberships.
-        var existingUsers = new UserFilter();
-        existingUsers.setDeleted(false);
-        model.addAttribute("users", userImpl.listUsers(existingUsers));
-        model.addAttribute("members", memberships.usersOfGroup(id));
+        model.addAttribute("members", memberships.members(id));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/group/edit :: body";
         }
 
         return "admin/group/edit";
+    }
+
+    /** Users matching {@code q} that are not members of the group yet, for the member field on the group page. */
+    @GetMapping(value = "/admin/groups/{id}/member-candidates", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @org.springframework.web.bind.annotation.ResponseBody
+    public java.util.List<org.knowledgeroot.app.security.user.db.GroupMembershipService.Member> groupMemberCandidates(
+            @PathVariable Integer id, @RequestParam(required = false) String q) {
+        String query = q == null ? "" : q.strip();
+        if (query.length() > 255) query = query.substring(0, 255);
+        return memberships.candidates(id, query, CANDIDATE_LIMIT);
     }
 
     /**
