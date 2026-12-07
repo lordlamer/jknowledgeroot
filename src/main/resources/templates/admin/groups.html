@@ -37,8 +37,14 @@
                     <div class="kr-gc-name" th:text="${group.getName()}">name</div>
                     <div class="kr-gc-desc" th:text="${group.getDescription()}">description</div>
                 </div>
-                <span class="kr-pill active" th:if="${group.getActive()}" th:text="#{admin.groups.active}">Active</span>
-                <span class="kr-pill inactive" th:unless="${group.getActive()}" th:text="#{admin.groups.inactive}">Inactive</span>
+            </div>
+            <div class="kr-gc-members" th:with="summary=${memberSummaries.get(group.getId().value())}">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                <span class="kr-gc-count" th:text="#{admin.groups.members(${summary == null ? 0 : summary.count()})}">0 members</span>
+                <span class="kr-gc-logins" th:if="${summary != null}">
+                    <span th:text="${#strings.listJoin(summary.logins(), ', ')}">alice, bob</span><span
+                          th:if="${summary.more() > 0}" th:text="' ' + #{admin.groups.members.more(${summary.more()})}"> +3 more</span>
+                </span>
             </div>
             <div class="kr-gc-actions">
                 <button type="button" class="kr-btn sm" style="flex:1"

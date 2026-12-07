@@ -22,6 +22,11 @@ import java.time.LocalDateTime;
 @Slf4j
 @RequiredArgsConstructor
 public class AdminController {
+    /** Logins shown on a group card before "+n more". */
+    private static final int SHOWN_MEMBERS = 5;
+    /** Suggestions offered in the member field of a group. */
+    private static final int CANDIDATE_LIMIT = 50;
+
     private final UserDao userImpl;
     private final org.knowledgeroot.app.i18n.UiMessages uiMessages;
     private final GroupDao groupImpl;
@@ -29,6 +34,7 @@ public class AdminController {
     private final org.knowledgeroot.app.security.mfa.SecondFactorService secondFactors;
     private final org.knowledgeroot.app.space.SpaceService spaces;
     private final org.knowledgeroot.app.security.oidc.OidcAccountService oidcAccounts;
+    private final org.knowledgeroot.app.security.user.db.GroupMembershipService memberships;
 
     /**
      * get all users
@@ -109,6 +115,11 @@ public class AdminController {
         );
         model.addAttribute("mfa", secondFactors.status(id));
         model.addAttribute("identity", oidcAccounts.identityOf(id).orElse(null));
+        // Inactive groups are listed too, so saving the form keeps memberships in them.
+        var existingGroups = new GroupFilter();
+        existingGroups.setDeleted(false);
+        model.addAttribute("groups", groupImpl.listGroups(existingGroups));
+        model.addAttribute("memberOf", memberships.groupsOfUser(id));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/user/edit :: body";
@@ -126,7 +137,9 @@ public class AdminController {
     }
 
     @PostMapping("/admin/users/{id}")
-    public String updateUser(@PathVariable Integer id, UserDto userDto) {
+    public String updateUser(@PathVariable Integer id, UserDto userDto,
+                             @RequestParam(required = false) java.util.List<Integer> groupIds,
+                             @RequestParam(required = false) Boolean groupsPresent) {
         // load user
         User user = userImpl.findById(new UserId(id));
 
@@ -148,6 +161,8 @@ public class AdminController {
         }
 
         userImpl.updateUser(user);
+        // Only the user form carries the group list; other callers leave the memberships alone.
+        if (Boolean.TRUE.equals(groupsPresent)) memberships.setGroupsOfUser(id, groupIds);
 
         log.debug("User updated: id={}, login={}", id, user.getLogin());
 
@@ -183,6 +198,7 @@ public class AdminController {
                         new GroupFilter()
                 )
         );
+        model.addAttribute("memberSummaries", memberships.summaries(SHOWN_MEMBERS));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/groups :: body";
@@ -228,7 +244,9 @@ public class AdminController {
     }
 
     @PostMapping("/admin/groups/{id}")
-    public String updateGroup(@PathVariable Integer id, GroupDto groupDto) {
+    public String updateGroup(@PathVariable Integer id, GroupDto groupDto,
+                              @RequestParam(required = false) java.util.List<Integer> userIds,
+                              @RequestParam(required = false) Boolean membersPresent) {
         // load group
         Group group = groupImpl.findById(new GroupId(id));
 
@@ -237,6 +255,8 @@ public class AdminController {
         group.setDescription(groupDto.getDescription());
 
         groupImpl.updateGroup(group);
+        // Only forms that show the member field set members; an empty selection then removes them all.
+        if (Boolean.TRUE.equals(membersPresent)) memberships.setMembers(id, userIds);
 
         log.debug("Group updated: {}", group);
 
@@ -257,12 +277,23 @@ public class AdminController {
                 "group",
                 groupImpl.findById(new GroupId(id))
         );
+        model.addAttribute("members", memberships.members(id));
 
         if(htmxRequest.isHtmxRequest()) {
             return "admin/group/edit :: body";
         }
 
         return "admin/group/edit";
+    }
+
+    /** Users matching {@code q} that are not members of the group yet, for the member field on the group page. */
+    @GetMapping(value = "/admin/groups/{id}/member-candidates", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @org.springframework.web.bind.annotation.ResponseBody
+    public java.util.List<org.knowledgeroot.app.security.user.db.GroupMembershipService.Member> groupMemberCandidates(
+            @PathVariable Integer id, @RequestParam(required = false) String q) {
+        String query = q == null ? "" : q.strip();
+        if (query.length() > 255) query = query.substring(0, 255);
+        return memberships.candidates(id, query, CANDIDATE_LIMIT);
     }
 
     /**
@@ -316,13 +347,21 @@ public class AdminController {
 
     private void permissionsModel(Model model) {
         model.addAttribute("spaceCreators", spaces.spaceCreators());
-        var activeUsers = new UserFilter();
-        activeUsers.setActive(true);
-        activeUsers.setDeleted(false);
-        model.addAttribute("users", userImpl.listUsers(activeUsers));
-        var activeGroups = new org.knowledgeroot.app.security.user.api.filter.GroupFilter();
-        activeGroups.setActive(true);
-        activeGroups.setDeleted(false);
-        model.addAttribute("groups", groupImpl.listGroups(activeGroups));
+        model.addAttribute("users", userImpl.listUsers(activeUsers()));
+        model.addAttribute("groups", groupImpl.listGroups(activeGroups()));
+    }
+
+    private static UserFilter activeUsers() {
+        var filter = new UserFilter();
+        filter.setActive(true);
+        filter.setDeleted(false);
+        return filter;
+    }
+
+    private static GroupFilter activeGroups() {
+        var filter = new GroupFilter();
+        filter.setActive(true);
+        filter.setDeleted(false);
+        return filter;
     }
 }

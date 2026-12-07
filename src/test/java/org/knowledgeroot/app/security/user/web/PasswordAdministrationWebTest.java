@@ -40,6 +40,7 @@ class PasswordAdministrationWebTest {
     @MockitoBean org.knowledgeroot.app.security.mfa.SecondFactorService secondFactors;
     @MockitoBean org.knowledgeroot.app.space.SpaceService spaces;
     @MockitoBean org.knowledgeroot.app.security.oidc.OidcAccountService oidcAccounts;
+    @MockitoBean org.knowledgeroot.app.security.user.db.GroupMembershipService memberships;
     private User existing;
 
     @BeforeEach
