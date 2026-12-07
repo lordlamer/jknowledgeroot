@@ -2031,6 +2031,26 @@ Index.
 - **Geprüft:** `McpIntegrationTest` prüft Metadaten und Logzeilen;
   `./mvnw clean verify` lokal auf `release/1.2.2`; PR-Lauf der CI.
 
+### R73 – Version 1.2.3 auf release/1.2 freigeben
+
+- [x] Vorbereitet am 7. Dezember 2026; der Tag `v1.2.3` wird nach dem Merge
+  vom Eigentümer gesetzt und veröffentlicht die Artefakte.
+- **Ziel:** Gruppenmitgliedschaften sind in der Administration wieder
+  pflegbar; MCP-Clients im Browser können sich registrieren.
+- **Ursache:** Auf den Bearbeitungsseiten von Gruppe und Benutzer fehlte die
+  Pflege der Mitgliedschaften ganz. Die CORS-Preflights an den
+  OAuth-Endpunkten passten nicht auf die Kette des Autorisierungsservers.
+- **Umgesetzt:** #336 und #338 von `master` übernommen: `OPTIONS` auf den
+  Endpunkten des Autorisierungsservers; Mitglieder einer Gruppe und Gruppen
+  eines Benutzers als durchsuchbares Auswahlfeld (Tom Select 2.7.0, Kandidaten
+  per JSON gesucht), Mitgliederübersicht in der Gruppenliste, Aktiv-Anzeige
+  der Gruppen entfernt, Favicon, DOMPurify 3.5.1. POM und beide Dockerfiles
+  auf `1.2.3`, README, [release.md](release.md) und Abnahmeprotokoll
+  angepasst.
+- **Geprüft:** `GroupMembershipDatabaseTest`, `GroupMembershipWebTest`,
+  `McpIntegrationTest` und `ApplicationSmokeIT` (Playwright);
+  `./mvnw clean verify` lokal auf `release/1.2.3`; PR-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was
