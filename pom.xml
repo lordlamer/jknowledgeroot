@@ -5,7 +5,7 @@
 
 	<groupId>org.knowledgeroot</groupId>
 	<artifactId>knowledgeroot</artifactId>
-	<version>1.2.2</version>
+	<version>1.2.3</version>
 	<packaging>jar</packaging>
 
 	<name>knowledgeroot</name>
@@ -219,6 +219,18 @@
             <groupId>org.webjars.npm</groupId>
             <artifactId>htmx.org</artifactId>
             <version>2.0.10</version>
+        </dependency>
+        <!-- Searchable multi-selects on the admin pages for users and groups; the complete bundle carries its own dependencies. -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>tom-select</artifactId>
+            <version>2.7.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.github.wimdeblauwe</groupId>

@@ -3,6 +3,9 @@
     <title th:replace="${titleFragment}">Knowledgeroot</title>
     <meta name="description" content="Knowledgeroot Knowledgebase">
     <meta name="author" content="Knowledgeroot Team">
+    <link rel="icon" type="image/svg+xml" th:href="@{/resources/img/favicon.svg}">
+    <link rel="icon" type="image/png" sizes="40x40" th:href="@{/resources/img/favicon-40.png}">
+    <link rel="apple-touch-icon" th:href="@{/resources/img/apple-touch-icon.png}">
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}" />
 
@@ -27,6 +30,10 @@
     <link th:rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"/>
     <script type="text/javascript" th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <link th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.css}" rel="stylesheet">
+
+    <link th:href="@{/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css}" rel="stylesheet">
+    <script th:src="@{/webjars/tom-select/dist/js/tom-select.complete.min.js}" defer></script>
+    <script th:src="@{/resources/js/member-select.js}" defer></script>
 
     <link th:href="@{/resources/css/layout.css}" rel="stylesheet">
 

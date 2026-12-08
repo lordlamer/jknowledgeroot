@@ -1,5 +1,22 @@
 # Release und Freigabe
 
+Die Version **1.2.3** ist auf `release/1.2` vorbereitet: POM und beide
+Dockerfiles tragen `1.2.3`. Sie enthält gegenüber 1.2.2 zwei Korrekturen von
+`master`. #336: CORS-Preflights (`OPTIONS`) an die Endpunkte des
+MCP-Autorisierungsservers landeten in der Web-Kette und wurden auf `/login`
+umgeleitet, so dass sich ein MCP-Client im Browser nicht registrieren konnte;
+jetzt beantwortet der CORS-Filter sie. #338: In der Administration lassen sich
+die Mitglieder einer Gruppe und die Gruppen eines Benutzers wieder bearbeiten,
+jeweils in einem durchsuchbaren Auswahlfeld (Tom Select); die Gruppenliste
+zeigt Mitgliederzahl und erste Logins, die wirkungslose Aktiv-Anzeige der
+Gruppen entfällt. Dazu kommen ein Favicon aus dem App-Icon und DOMPurify 3.5.1
+im Editor (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q). Keine neuen Changesets
+und keine neuen Einstellungen; das Upgrade von 1.2.0 bis 1.2.2 tauscht das
+App-Image. Der Tag `v1.2.3` auf dem Merge-Commit veröffentlicht
+`lordlamer/knowledgeroot:v1.2.3` und `database-v1.2.3` sowie das
+GitHub-Release mit `knowledgeroot-1.2.3.jar` und `SHA256SUMS`; Lauf-ID,
+Digests und JAR-Prüfsumme werden danach auf `master` nachgetragen.
+
 Die Version **1.2.2** ist auf `release/1.2` vorbereitet: POM und beide
 Dockerfiles tragen `1.2.2`. Sie enthält gegenüber 1.2.1 die zweite Korrektur
 der MCP-Anbindung und ein Protokoll der OAuth-Schritte (#332): Die Metadaten

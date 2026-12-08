@@ -72,6 +72,18 @@
             <label for="localLogin" style="margin:0" th:text="#{admin.user-edit.local-login}">Allow sign-in with the local password</label>
         </div>
         <small th:text="#{admin.user-edit.local-login.hint}">Off: this account can only sign in through single sign-on.</small>
+        <div class="kr-field mt-4">
+            <input type="hidden" name="groupsPresent" value="true">
+            <label for="groups" th:text="#{common.groups}">Groups</label>
+            <select id="groups" name="groupIds" multiple data-kr-select
+                    th:data-no-results="#{admin.user-edit.groups.search.none}" th:data-remove-label="#{admin.group-edit.members.unselect}"
+                    th:placeholder="#{admin.user-edit.groups.placeholder}">
+                <option th:each="group : ${groups}" th:value="${group.getId().value()}"
+                        th:selected="${memberOf.contains(group.getId().value())}"
+                        th:text="${group.getActive() == false ? group.getName() + ' (' + #messages.msg('admin.groups.inactive') + ')' : group.getName()}">group</option>
+            </select>
+            <small th:if="${#lists.isEmpty(groups)}" th:text="#{admin.user-edit.groups.none}">No groups yet.</small>
+        </div>
     </div>
 </form>
 <section class="kr-editor-pane mt-4" aria-labelledby="sso-heading" th:if="${identity != null}">
