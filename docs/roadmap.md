@@ -2048,6 +2048,29 @@ Index.
   `./mvnw clean verify` lokal auf `release/1.2.2` (404 Tests und
   JAR-Smoke-Test); PR- und Tag-Lauf der CI.
 
+### R73 – Version 1.2.3 auf release/1.2 freigeben
+
+- [x] Veröffentlicht am 8. Dezember 2026 als Tag `v1.2.3` auf `66915ca`
+  (Merge von PR #339), [Tag-Lauf 48014189747](https://github.com/lordlamer/jknowledgeroot/actions/runs/48014189747);
+  Digests und JAR-Prüfsumme in [release.md](release.md).
+- **Ziel:** Gruppenmitgliedschaften sind in der Administration wieder
+  pflegbar; MCP-Clients im Browser können sich registrieren.
+- **Ursache:** Auf den Bearbeitungsseiten von Gruppe und Benutzer fehlte die
+  Pflege der Mitgliedschaften ganz. Die CORS-Preflights an den
+  OAuth-Endpunkten passten nicht auf die Kette des Autorisierungsservers.
+- **Umgesetzt:** #336 und #338 auf `master`, per Cherry-pick auf
+  `release/1.2`: `OPTIONS` auf den Endpunkten des Autorisierungsservers;
+  Mitglieder einer Gruppe und Gruppen eines Benutzers als durchsuchbares
+  Auswahlfeld (Tom Select 2.7.0, Kandidaten per JSON gesucht),
+  Mitgliederübersicht in der Gruppenliste, Aktiv-Anzeige der Gruppen
+  entfernt, Favicon, DOMPurify 3.5.1. Auf `release/1.2` POM und beide
+  Dockerfiles auf `1.2.3`; auf `master` nachgezogen: README, release.md,
+  Abnahmeprotokoll und dieser Eintrag; `master` bleibt auf `1.3.0-SNAPSHOT`.
+- **Geprüft:** `GroupMembershipDatabaseTest`, `GroupMembershipWebTest`,
+  `McpIntegrationTest` und `ApplicationSmokeIT` (Playwright);
+  `./mvnw clean verify` lokal auf `release/1.2.3` (427 Tests und
+  JAR-Smoke-Test); PR- und Tag-Lauf der CI.
+
 ## 11. Version 1.3 (Entwurf)
 
 Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was

@@ -1,5 +1,31 @@
 # Release und Freigabe
 
+Die Version **1.2.3** ist seit dem 8. Dezember 2026 als Tag `v1.2.3` auf
+Commit `66915caf774dd0d164bcf891c69d6799cfecf60d` (`release/1.2`, Merge von
+PR #339) veröffentlicht: Der
+[Tag-Lauf 48014189747](https://github.com/lordlamer/jknowledgeroot/actions/runs/48014189747)
+bestand `verify`, und der Publish-Job hat beide Images auf Docker Hub gelegt
+(`lordlamer/knowledgeroot:v1.2.3`, Digest
+`sha256:759b02688942eb29da1f34542589100e2af1175b32254788c4a28ad21f9ef2c3`;
+`lordlamer/knowledgeroot:database-v1.2.3`, Digest
+`sha256:fd43f60daaaf285e04fe150a8d59da3fd1882fb67e51858c63aa2d5d8092824d`)
+und das
+[GitHub-Release v1.2.3](https://github.com/lordlamer/jknowledgeroot/releases/tag/v1.2.3)
+mit `knowledgeroot-1.2.3.jar` (SHA-256
+`bd92c34f0a475e609188c60cc31beff82d659ae7afe595d6a85038f56e6ed0e9`),
+`SHA256SUMS`, Manifest und Auditberichten angelegt. Gegenüber 1.2.2 enthält sie
+#336: CORS-Preflights (`OPTIONS`) an die Endpunkte des
+MCP-Autorisierungsservers landeten in der Web-Kette und wurden auf `/login`
+umgeleitet, so dass sich ein MCP-Client im Browser nicht registrieren konnte;
+jetzt beantwortet der CORS-Filter sie. Und #338: In der Administration lassen
+sich die Mitglieder einer Gruppe und die Gruppen eines Benutzers wieder
+bearbeiten, jeweils in einem durchsuchbaren Auswahlfeld (Tom Select); die
+Gruppenliste zeigt Mitgliederzahl und erste Logins, die wirkungslose
+Aktiv-Anzeige der Gruppen entfällt. Dazu kommen ein Favicon aus dem App-Icon
+und DOMPurify 3.5.1 im Editor (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q). Keine
+neuen Changesets und keine neuen Einstellungen; das Upgrade von 1.2.0 bis
+1.2.2 tauscht das App-Image.
+
 Die Version **1.2.2** ist seit dem 1. Dezember 2026 als Tag `v1.2.2` auf
 Commit `3972c371cebdf5e2cb5c8f775b10bb4c7ec57d51` (`release/1.2`, Merge von
 PR #334) veröffentlicht: Der
