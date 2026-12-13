@@ -109,7 +109,7 @@ public class WebSecurityConfig {
                     // Space overviews and switching are open to guests of public spaces; creating and managing need a sign-in.
                     auth.requestMatchers("/spaces/new", "/spaces/*/settings", "/spaces/*/archive", "/spaces/*/permissions/**",
                             "/spaces/*/templates/**", "/spaces/*/watch").authenticated();
-                    auth.requestMatchers(HttpMethod.GET, "/spaces", "/spaces/open", "/spaces/*").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/spaces", "/spaces/open", "/spaces/*", "/spaces/*/export").permitAll();
 
                     auth.requestMatchers("/ui/admin/**", "/admin/**").hasRole("ADMIN");
 

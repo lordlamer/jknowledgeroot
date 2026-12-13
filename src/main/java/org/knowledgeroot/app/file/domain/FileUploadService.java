@@ -20,8 +20,9 @@ public class FileUploadService {
     private final UploadPolicy policy;
     private final AttachmentIndex index;
 
+    /** Stores the uploads on the page and returns the new attachment ids in the order of the uploads. */
     @Transactional
-    public void upload(Integer pageId, MultipartFile... uploads) {
+    public java.util.List<Integer> upload(Integer pageId, MultipartFile... uploads) {
         org.knowledgeroot.app.util.RequestValidation.id(pageId);
         var user = users.getUserContext();
         Integer actor = user.isGuest() ? null : Integer.valueOf(user.getUserId());
@@ -32,6 +33,12 @@ public class FileUploadService {
         // Store content first; publish all metadata in one database commit.
         // Do not delete shared hash objects on rollback: another upload may already reference them.
         // The text goes into the search index in the same transaction (R68).
-        for (var upload : uploads) index.index(files.createFile(upload, pageId, actor));
+        var ids = new java.util.ArrayList<Integer>();
+        for (var upload : uploads) {
+            int id = files.createFile(upload, pageId, actor);
+            index.index(id);
+            ids.add(id);
+        }
+        return ids;
     }
 }

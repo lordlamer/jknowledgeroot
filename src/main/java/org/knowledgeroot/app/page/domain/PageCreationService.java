@@ -43,6 +43,15 @@ public class PageCreationService {
 
     @Transactional
     public int create(PageDto dto, List<String> pageLabels) {
+        return create(dto, pageLabels, true);
+    }
+
+    /**
+     * Creates the page; {@code announce} false skips the notification to the space's watchers, for imports that
+     * create many pages at once (R67).
+     */
+    @Transactional
+    public int create(PageDto dto, List<String> pageLabels, boolean announce) {
         if (dto.getSpaceId() != null) spaces.space(dto.getSpaceId());
         requireCanCreate(dto.getParent(), dto.getSpaceId());
         PageInput.validate(dto);
@@ -63,7 +72,7 @@ public class PageCreationService {
         permissions.createDefaultPermissions(new PageId(id), actor);
         labels.setForPage(new PageId(id), pageLabels);
         // A page created as published is news for the watchers of its space (R66); a draft is not yet.
-        if (!Boolean.FALSE.equals(dto.getPublished())) events.publishEvent(new PagePublished(new PageId(id), actor));
+        if (announce && !Boolean.FALSE.equals(dto.getPublished())) events.publishEvent(new PagePublished(new PageId(id), actor));
         return id;
     }
 }

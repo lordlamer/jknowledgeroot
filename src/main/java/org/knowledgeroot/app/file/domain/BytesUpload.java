@@ -1,4 +1,4 @@
-package org.knowledgeroot.app.mcp;
+package org.knowledgeroot.app.file.domain;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -8,8 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 
-/** Bytes an assistant sent as an attachment, in the shape the upload service expects from a browser. */
-record BytesUpload(String name, String contentType, byte[] bytes) implements MultipartFile {
+/** Bytes sent as an attachment by an assistant (MCP) or read from an import archive, in the shape the upload service expects from a browser. */
+public record BytesUpload(String name, String contentType, byte[] bytes) implements MultipartFile {
     @Override public String getName() { return "file"; }
     @Override public String getOriginalFilename() { return name; }
     @Override public String getContentType() { return contentType; }

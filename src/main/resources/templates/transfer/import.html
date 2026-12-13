@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{knowledgeroot :: layout(~{::title}, ~{::body})}">
+<head>
+    <title th:text="#{transfer.import.title}">Knowledgeroot Import</title>
+</head>
+<body>
+<form data-kr-import th:attr="data-parent=${parentPage != null} ? ${parentPage.pageId.value()} : null,
+                             data-space=${space != null} ? ${space.id} : null">
+    <nav th:aria-label="#{common.breadcrumb}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/ui/welcome" hx-get="/ui/welcome" hx-target="#content" hx-push-url="true" th:text="#{common.home}">Home</a></li>
+            <li class="breadcrumb-item" th:if="${parentPage != null}">
+                <a th:href="@{'/ui/page/' + ${parentPage.pageId.value()}}" th:attr="hx-get='/ui/page/' + ${parentPage.pageId.value()}"
+                   hx-target="#content" hx-push-url="true" th:text="${parentPage.name}">Page</a></li>
+            <li class="breadcrumb-item" th:if="${space != null}">
+                <a th:href="@{'/spaces/' + ${space.id}}" th:attr="hx-get='/spaces/' + ${space.id}"
+                   hx-target="#content" hx-push-url="true" th:text="${space.name}">Space</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="#{transfer.import.heading}">Import</li>
+        </ol>
+    </nav>
+
+    <header class="kr-page-header">
+        <div class="kr-page-title-wrap">
+            <h1 class="kr-page-title" th:text="#{transfer.import.heading}">Import</h1>
+            <p class="kr-page-subtitle" style="margin:0" th:if="${parentPage != null}"
+               th:text="#{transfer.import.below-page(${parentPage.name})}">The pages are created as sub-pages of “Page”.</p>
+            <p class="kr-page-subtitle" style="margin:0" th:if="${space != null}"
+               th:text="#{transfer.import.top-of-space(${space.name})}">The pages are created at the top level of the space “Space”.</p>
+        </div>
+        <div class="kr-page-actions">
+            <button type="submit" class="kr-btn accent" th:text="#{transfer.import.submit}">Import</button>
+        </div>
+    </header>
+
+    <div class="kr-editor-pane">
+        <div class="kr-field">
+            <label for="import-file" th:text="#{transfer.import.file}">File</label>
+            <input type="file" id="import-file" name="file" accept=".zip,.md,.markdown,.html,.htm" required>
+            <small th:text="#{transfer.import.hint}">A ZIP archive exported from Knowledgeroot (a space or a page with its sub-pages),
+                or a single Markdown or HTML file, which becomes one page.</small>
+        </div>
+        <p class="text-muted" th:text="#{transfer.import.permissions}">Labels and attachments are taken over. Page permissions
+            only when an administrator imports and the users and groups exist here; otherwise the pages inherit the permissions
+            of their new place.</p>
+        <div data-kr-import-status role="status" aria-live="polite"></div>
+    </div>
+</form>
+</body>
+</html>

@@ -26,6 +26,10 @@
         <th:block th:if="${canWatch}" th:insert="~{space/watch-button :: toggle}"></th:block>
         <a th:if="${canCreate}" class="kr-btn accent" th:href="@{/ui/page/new(space=${space.id})}"
            th:attr="hx-get='/ui/page/new?space=' + ${space.id}" hx-target="#content" hx-push-url="true" th:text="#{space.overview.new-page}">New top-level page</a>
+        <a class="kr-btn" th:href="@{'/spaces/' + ${space.id} + '/export'}" th:title="#{space.overview.export.hint}"
+           th:text="#{space.overview.export}">Export</a>
+        <a th:if="${canCreate}" class="kr-btn" th:href="@{/ui/import(space=${space.id})}"
+           th:attr="hx-get='/ui/import?space=' + ${space.id}" hx-target="#content" hx-push-url="true" th:text="#{space.overview.import}">Import</a>
         <a th:if="${canManage}" class="kr-btn" th:href="@{'/spaces/' + ${space.id} + '/settings'}"
            th:attr="hx-get='/spaces/' + ${space.id} + '/settings'" hx-target="#content" hx-push-url="true" th:text="#{common.settings}">Settings</a>
     </div>

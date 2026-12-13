@@ -259,8 +259,8 @@ Ausrichtung und Textfarbe. Bilder, die als Anhang in dieser Installation
 liegen, werden in PDF und Word eingebettet, sofern man die Seite des Anhangs
 lesen darf; andere Bilder stehen dort als Hinweis „[Bild nicht enthalten: …]",
 im Markdown bleibt ihre Adresse erhalten. Kommentare, die Anhangsliste und
-Unterseiten gehören nicht zum Export; der Export ganzer Spaces und der Import
-sind für die Linie 1.3 vorgesehen (R67).
+Unterseiten gehören nicht zu diesem Export; für ganze Spaces und Seitenbäume
+gibt es den ZIP-Export (siehe [Spaces und Seitenbäume exportieren und importieren](#spaces-und-seitenbäume-exportieren-und-importieren)).
 
 Das PDF entsteht auf dem Server ohne Browser, im Format A4 mit eingebetteter
 Schrift (Liberation Sans und Mono) und Seitenzahlen. Das Word-Dokument
@@ -274,6 +274,56 @@ Grenzen: Eine nie veröffentlichte Seite exportiert für Bearbeiter die
 Arbeitskopie, wie die Seitenansicht sie zeigt. Bilder aus dem Internet werden
 nicht nachgeladen. Höchstens 50 Bilder je Export, je bis 10 MB, in den
 Formaten PNG, JPEG, GIF und BMP.
+
+## Spaces und Seitenbäume exportieren und importieren
+
+Ein ganzer Space (Schaltfläche „Exportieren“ in der Space-Übersicht) oder eine
+Seite mit allen Unterseiten (Drei-Punkte-Menü, „Mit Unterseiten (ZIP)“) lässt
+sich als ZIP-Archiv herunterladen (R67). Es enthält alle Seiten, die man lesen
+darf, und nur solche, deren Elternseiten man ebenfalls lesen darf, wie im
+Seitenbaum. Aufbau des Archivs:
+
+```
+knowledgeroot-export.json        Beschreibung: Format, Version, Seiten in Baumreihenfolge
+index.html                       Inhaltsverzeichnis
+pages/{id}/page.html             die Seite als eigenständiges HTML-Dokument
+pages/{id}/page.md               die Seite als Markdown
+pages/{id}/files/{fileId}-{name} ihre Anhänge
+```
+
+Links auf exportierte Seiten und Anhänge werden relativ, so dass sich das
+entpackte Archiv im Browser lesen lässt; Links auf Seiten außerhalb des Exports
+bleiben unverändert. Die Beschreibung nennt je Seite Name, Elternseite, Labels,
+Ersteller und letzten Bearbeiter mit Datum und die Anhänge (Name, Typ, Größe,
+SHA-256). Exportiert ein Administrator, enthält sie auch die Seitenrechte, mit
+Benutzern über ihren Login und Gruppen über ihren Namen. Ein nie
+veröffentlichter Entwurf wird mit seiner Arbeitskopie exportiert.
+
+Importieren lässt sich unter einer Seite (Drei-Punkte-Menü, „Unter dieser Seite
+importieren“) oder auf oberster Ebene eines Space (Schaltfläche „Importieren“ in
+der Space-Übersicht); dafür braucht man das Bearbeitungsrecht am Zielort. Ein
+Export-Archiv legt alle Seiten mit Labels und Anhängen neu an und stellt die
+Links zwischen ihnen auf die neuen Seiten um. Seitenrechte werden nur übernommen,
+wenn ein Administrator importiert, und nur für Benutzer und Gruppen, die es am
+Zielort gibt; sonst erben die Seiten die Rechte ihres neuen Orts. Was nicht
+übernommen werden konnte, zeigt die Import-Seite als Hinweis. Eine einzelne
+Markdown- oder HTML-Datei wird zu einer Seite; eine Überschrift „# Titel“ am
+Anfang beziehungsweise der Dokumenttitel wird zum Seitennamen. Inhalte werden
+wie beim Speichern bereinigt.
+
+Der Import läuft in einer Transaktion: Entweder entstehen alle Seiten oder
+keine. Archive mit Pfaden außerhalb des Archivs, fehlenden Teilen oder einer
+unbekannten Formatversion werden abgelehnt, bevor eine Seite entsteht.
+Importierte Seiten benachrichtigen keine Beobachter und haben noch keinen
+Versionsverlauf.
+
+Grenzen: höchstens 5000 Seiten je Export und Import, Importdateien bis 500 MB,
+Archive bis 20.000 Einträge (einstellbar, siehe [storage.md](storage.md)); jeder
+Anhang unterliegt der normalen Upload-Grenze. Kommentare und der
+Versionsverlauf gehören nicht zum Export. Seiten werden neu angelegt, nie
+überschrieben. Über die Client-API: `GET /api/v1/spaces/{id}/export`,
+`GET /api/v1/pages/{id}/export-tree` und `POST /api/v1/import`
+([client-api.md](client-api.md)).
 
 ## Seiten beobachten und Benachrichtigungen
 

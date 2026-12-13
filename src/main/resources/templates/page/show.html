@@ -62,6 +62,8 @@
                     <li th:if="${canStar}"><a class="dropdown-item" th:href="@{'/ui/page/' + ${page.pageId} + '/move'}"
                            th:attr="hx-get='/ui/page/' + ${page.pageId} + '/move'" hx-target="#content" hx-push-url="true" th:text="#{page.show.move-page}">Move page</a></li>
                     <li><a class="dropdown-item" href="#" data-kr-upload-open th:text="#{page.show.upload-files}">Upload files</a></li>
+                    <li><a class="dropdown-item" th:href="@{/ui/import(parent=${page.pageId})}"
+                           th:attr="hx-get='/ui/import?parent=' + ${page.pageId}" hx-target="#content" hx-push-url="true" th:text="#{page.show.import}">Import below this page</a></li>
                     <li><hr class="dropdown-divider"></li>
                 </th:block>
                 <li><h6 class="dropdown-header" th:text="#{page.show.export}">Export as</h6></li>
@@ -71,6 +73,8 @@
                     <i class="bi bi-file-earmark-word" aria-hidden="true"></i> <th:block th:text="#{page.show.export.word}">Word</th:block></a></li>
                 <li><a class="dropdown-item kr-export-link" th:href="@{/ui/page/{id}/export(id=${page.pageId},format='markdown')}">
                     <i class="bi bi-markdown" aria-hidden="true"></i> <th:block th:text="#{page.show.export.markdown}">Markdown</th:block></a></li>
+                <li><a class="dropdown-item kr-export-link" th:href="@{/ui/page/{id}/export-tree(id=${page.pageId})}">
+                    <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> <th:block th:text="#{page.show.export.tree}">With sub-pages (ZIP)</th:block></a></li>
                 <th:block th:if="${canEdit}">
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item text-danger" href="#"

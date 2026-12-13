@@ -37,13 +37,18 @@ aber keine Betriebsempfehlung.
 | `KR_UPLOAD_MAX_FILE_SIZE` | `25MB` | Höchstens 25 MiB pro Datei |
 | `KR_UPLOAD_MAX_REQUEST_SIZE` | `100MB` | Höchstens 100 MiB pro HTTP-Request einschließlich Multipart-Overhead |
 | `KR_UPLOAD_MAX_FILES` | `10` | Höchstens zehn Dateien pro Upload-Request |
+| `KR_TRANSFER_MAX_PAGES` | `5000` | Höchstens so viele Seiten je Export oder Import (R67) |
+| `KR_TRANSFER_MAX_IMPORT_SIZE` | `500MB` | Größe einer Importdatei; sie kommt als Request-Body, nicht als Multipart, die Upload-Grenzen oben gelten dafür nicht |
+| `KR_TRANSFER_MAX_ENTRIES` | `20000` | Höchstens so viele Einträge in einem Import-Archiv |
 
 Die Einzeldateigrenze muss positiv und wegen der bestehenden Größen-Spalte
 höchstens 2.147.483.647 Bytes sein. Die Requestgrenze muss mindestens so groß sein;
 die Dateianzahl darf zwischen 1 und 100 liegen. Ungültige Grenzen verhindern den
 Start. Für einen Upload genau an der Einzeldateigrenze muss die Requestgrenze
 zusätzlich Platz für Formularfelder und Multipart-Header bieten. Proxy-Grenzen
-müssen dazu passen. Größen-/Anzahllimits liefern HTTP 413; leere Dateien,
+müssen dazu passen. Jeder Anhang in einem Import-Archiv unterliegt weiter `KR_UPLOAD_MAX_FILE_SIZE`; für
+große Importe muss auch der Reverse Proxy (`client_max_body_size` in
+`deploy/nginx.conf.example`) die Importgröße zulassen. Größen-/Anzahllimits liefern HTTP 413; leere Dateien,
 ungültige Namen und ungültige MIME-Angaben HTTP 400. Berechtigungen gelten
 unverändert für UI und API.
 

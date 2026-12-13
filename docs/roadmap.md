@@ -1842,7 +1842,7 @@ Index.
 
 ### R67 – Export und Import
 
-- [ ] Verschoben in die Linie 1.3 (Entscheidung vom 15. November 2026).
+- [x] Lokal umgesetzt und geprüft am 13. Dezember 2026 (Linie 1.3; verschoben am 15. November 2026).
 - **Ziel:** Einzelne Seiten und ganze Spaces lassen sich als HTML-Archiv
   mit Anhängen und als Markdown exportieren, einzelne Seiten als PDF; ein
   HTML-/Markdown-Import legt Seitenbäume mit Anhängen an.
@@ -1852,6 +1852,56 @@ Index.
   die Oberfläche und die Client-API mit Rechteprüfung am Zielort.
 - **Abnahme:** Export/Import-Roundtrip mit Rechten, Labels und Anhängen;
   Imagescan nach Aufnahme neuer nativer Pakete.
+- **Entscheidungen (13. Dezember 2026):** ein PR für Export und Import;
+  Seitenrechte nur, wenn ein Administrator exportiert und importiert,
+  über Login- und Gruppennamen; Kommentare und Versionsverlauf gehören
+  nicht dazu. PDF je Seite gibt es seit R69; neue native Pakete sind
+  nicht nötig.
+- **Umgesetzt:** Paket `transfer`. `TreeExportService` liest alle
+  lesbaren Seiten des Space in einer Abfrage
+  (`PageDao.listReadablePagesOfSpace`, gleiche Rechte-CTE wie Seitenbaum
+  und Suche), nimmt nur Seiten mit lesbarer Vorfahrenkette und schreibt
+  das ZIP direkt in die Antwort: `knowledgeroot-export.json`
+  (`TransferManifest`, Format `knowledgeroot-export`, Version 1, Seiten in
+  Baumreihenfolge mit Labels, Autoren, Anhängen und SHA-256, Rechte nur
+  für Administratoren), `index.html`, je Seite `pages/{id}/page.html` und
+  `page.md` und die Anhänge unter `pages/{id}/files/`. `TransferLinks`
+  macht Links auf exportierte Seiten und Anhänge relativ und beim Import
+  wieder absolut mit den neuen IDs. `TreeImportService` nimmt die Datei
+  als Request-Body (keine Multipart-Grenzen, eigene Grenze 500 MB),
+  prüft das Bearbeitungsrecht am Ziel, weist Pfade außerhalb des Archivs
+  (Zip Slip), fremde Formate, fehlende Teile und zu große Einträge vor
+  der ersten Seite ab und legt alles in einer Transaktion an:
+  `PageCreationService.create(…, announce=false)` ohne Benachrichtigung,
+  Anhänge über `FileUploadService` (liefert jetzt die neuen IDs;
+  `BytesUpload` liegt dafür in `file.domain`), Rechte über
+  `setInheriting` und neue Grants, Inhalt nach dem Umbiegen der Links
+  bereinigt und ohne Verlaufseintrag. Einzelne `.md`- und `.html`-Dateien
+  werden zu einer Seite. Oberfläche: „Mit Unterseiten (ZIP)“ und „Unter
+  dieser Seite importieren“ im Drei-Punkte-Menü, „Exportieren“ und
+  „Importieren“ in der Space-Übersicht, Import-Seite mit
+  `transfer-import.js`; Hinweise als Codes, übersetzt in sechs Sprachen.
+  Client-API `GET /spaces/{id}/export`, `GET /pages/{id}/export-tree`,
+  `POST /import`. Grenzen `KR_TRANSFER_MAX_PAGES`,
+  `KR_TRANSFER_MAX_IMPORT_SIZE`, `KR_TRANSFER_MAX_ENTRIES`. Doku:
+  product-functions.md, client-api.md, storage.md.
+- **Geprüft:** `TransferIntegrationTest`: Roundtrip eines Baums mit
+  Label, Anhang, Links zwischen Seiten und auf eine Seite außerhalb sowie
+  Rechten für Benutzer und Gruppe (Baumreihenfolge, relative Links,
+  Manifest, neue IDs in den Links, gleiche Anhangsbytes, Rechte über Namen,
+  kein Verlaufseintrag); Leser exportieren nur Lesbares und ohne Rechte,
+  Außenstehende 403; Import ohne Bearbeitungsrecht 403, Zip Slip, fremdes
+  Archiv, kaputtes ZIP, falscher Dateityp und fehlender Anhang 400 ohne
+  angelegte Seite, Rechte für Nicht-Administratoren übersprungen;
+  Markdown- und HTML-Datei als Seite (Skripte entfernt); Space-Export und
+  Client-API. `ApplicationSmokeIT` importiert eine Markdown-Datei über die
+  Import-Seite im Browser.
+- **Grenzen:** Kommentare, Versionsverlauf und Beobachtungen werden nicht
+  exportiert; ein Import legt immer neue Seiten an und überschreibt nichts.
+  Importierte Seiten benachrichtigen keine Beobachter. Der Export lädt bis
+  zu 5000 Seiten nacheinander; sehr große Spaces exportiert man in
+  Teilbäumen. Links auf Anhänge außerhalb des Exports bleiben unverändert
+  und zeigen am Zielort ins Leere.
 
 ### R68 – Volltextindex
 
@@ -2080,7 +2130,8 @@ vorläufiger Gewichtung.
 
 - **R67 – Export und Import** als Anker der Linie: Spaces und Seitenbäume
   als ZIP mit Anhängen und als Markdown, Import mit Rechteprüfung am
-  Zielort. PDF und Word je Seite kommen bereits mit R69.
+  Zielort. PDF und Word je Seite kommen bereits mit R69. Lokal umgesetzt
+  am 13. Dezember 2026, siehe R67.
 - **Betrieb mit mehreren Instanzen:** Live-Sitzungen liegen im Speicher
   einer Instanz (R63), der Mail-Arbeitsthread hat keine Sperre und kann
   doppelt senden (R66), der Nachlauf des Anhangsindex läuft je Instanz
