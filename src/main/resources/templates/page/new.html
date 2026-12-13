@@ -5,96 +5,77 @@
     <title th:text="#{page.new.title}">Knowledgeroot :: New page</title>
 </head>
 <body>
-<nav th:aria-label="#{common.breadcrumb}">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="/ui/welcome" hx-get="/ui/welcome" hx-target="#content" hx-push-url="true" th:text="#{common.home}">Home</a></li>
-        <li class="breadcrumb-item" th:if="${page}"><a th:href="@{'/ui/page/' + ${page.pageId}}"
-                                                       th:attr="hx-get='/ui/page/' + ${page.pageId}"
-                                                       hx-target="#content" hx-push-url="true"
-                                                       th:text="${page.name}">Parent</a></li>
-        <li class="breadcrumb-item active" aria-current="page" th:text="#{page.new.heading}">New page</li>
-    </ol>
-</nav>
+<!-- Same full-width editing layout as page/edit (.kr-edit-view in layout.css). -->
+<form class="kr-edit-view" hx-post="/ui/page/new" hx-target="#content">
+    <h1 class="visually-hidden" th:text="#{page.new.heading}">New page</h1>
 
-<form hx-post="/ui/page/new" hx-target="#content">
-
-    <header class="kr-page-header">
-        <div class="kr-page-title-wrap">
-            <h1 class="kr-page-title" th:text="#{page.new.heading}">New page</h1>
-            <div class="kr-page-meta">
-                <span class="kr-pill active" th:text="#{page.new.draft}">Draft</span>
-                <span class="kr-dotsep">·</span>
-                <span th:if="${page}" th:text="#{page.new.under(${page.name})}">Under …</span>
-                <span th:unless="${page}" th:text="${space != null} ? #{page.new.top-level-of(${space.name})} : #{page.new.top-level}">Top level</span>
-            </div>
+    <div class="kr-edit-bar">
+        <div class="kr-edit-bar-status">
+            <span class="kr-pill active" th:text="#{page.new.draft}">Draft</span>
+            <span class="kr-edit-bar-text" th:if="${page}" th:text="#{page.new.under(${page.name})}">Under …</span>
+            <span class="kr-edit-bar-text" th:unless="${page}" th:text="${space != null} ? #{page.new.top-level-of(${space.name})} : #{page.new.top-level}">Top level</span>
         </div>
+        <ul class="kr-editor-tabs nav" id="pageTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="kr-editor-tab nav-link active" id="site-tab" data-bs-toggle="tab" data-bs-target="#site-content"
+                        type="button" role="tab" aria-controls="site-content" aria-selected="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <th:block th:text="#{page.new.tab.page}">Page</th:block>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="kr-editor-tab nav-link" id="permissions-tab" data-bs-toggle="tab" data-bs-target="#permissions-content"
+                        type="button" role="tab" aria-controls="permissions-content" aria-selected="false">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <th:block th:text="#{common.permissions}">Permissions</th:block>
+                </button>
+            </li>
+        </ul>
         <div class="kr-page-actions">
             <button type="button" class="kr-btn"
                     th:if="${page}" th:hx-get="'/ui/page/' + ${page.getPageId()}" hx-target="#content" hx-push-url="true" th:text="#{common.cancel}">Cancel</button>
             <button type="button" class="kr-btn"
                     th:unless="${page}" hx-get="/ui/welcome" hx-target="#content" hx-push-url="true" th:text="#{common.cancel}">Cancel</button>
             <button type="submit" class="kr-btn accent" th:text="#{page.new.submit}">Create page</button>
-            <button type="submit" class="kr-btn" name="published" value="false" th:text="#{page.new.save-draft}">Save as draft</button>
+            <button type="submit" class="kr-btn" name="published" value="false" th:title="#{page.new.draft.hint}" th:text="#{page.new.save-draft}">Save as draft</button>
         </div>
-    </header>
-    <p class="form-text" th:text="#{page.new.draft.hint}">A draft is visible only to users who may edit it until it is published.</p>
+    </div>
 
-    <ul class="kr-editor-tabs nav nav-tabs" id="pageTabs" role="tablist" style="list-style:none; margin:0;">
-        <li class="nav-item" role="presentation">
-            <button class="kr-editor-tab nav-link active" id="site-tab" data-bs-toggle="tab" data-bs-target="#site-content"
-                    type="button" role="tab" aria-controls="site-content" aria-selected="true">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <th:block th:text="#{page.new.tab.page}">Page</th:block>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="kr-editor-tab nav-link" id="permissions-tab" data-bs-toggle="tab" data-bs-target="#permissions-content"
-                    type="button" role="tab" aria-controls="permissions-content" aria-selected="false">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <th:block th:text="#{common.permissions}">Permissions</th:block>
-            </button>
-        </li>
-    </ul>
-
-    <div class="kr-editor-pane">
+    <div class="kr-editor-pane kr-edit-canvas">
         <div class="tab-content" id="pageTabContent">
                 <!-- Tab für Seiteninhalt -->
                 <div class="tab-pane fade show active" id="site-content" role="tabpanel" aria-labelledby="site-tab">
-                    <div class="mb-3" th:if="${page}">
-                        <label for="parent-page" class="form-label" th:text="#{page.new.parent}">Parent page</label>
-                        <input type="text" class="form-control" id="parent-page" th:value="${page.getName()}" readonly>
-                        <input type="hidden" name="parent" th:value="${page.getPageId()}">
-                    </div>
+                    <input type="hidden" name="parent" th:if="${page}" th:value="${page.getPageId()}">
                     <input type="hidden" name="spaceId" th:if="${page == null and space != null}" th:value="${space.id}">
-                    <div class="mb-3" th:unless="${#lists.isEmpty(templates)}">
-                        <label for="page-template" class="form-label" th:text="#{page.new.template}">Template</label>
-                        <select class="form-select" id="page-template" name="template" data-template-picker
-                                th:attr="hx-get=${page != null} ? '/ui/page/' + ${page.pageId} + '/new' : '/ui/page/new?space=' + ${space.id}"
-                                hx-include="#page-name" hx-target="#content" hx-trigger="change">
-                            <option value="" th:text="#{page.new.template.blank}">Blank page</option>
-                            <option th:each="option : ${templates}" th:value="${option.id}" th:text="${option.name}"
-                                    th:selected="${template != null and template.id == option.id}">Meeting notes</option>
-                        </select>
-                        <div class="form-text" style="color:var(--kr-text-3); font-size:11.5px; margin-top:4px;" th:text="#{page.new.template.hint}">
-                            Choosing a template fills in content and labels; a name you typed stays.
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="page-name" class="form-label" th:text="#{common.name}">Name</label>
-                        <input type="text" class="form-control" id="page-name" name="name" th:value="${editName}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="page-labels" class="form-label" th:text="#{page.new.labels}">Labels</label>
+                    <label for="page-name" class="visually-hidden" th:text="#{common.name}">Name</label>
+                    <input type="text" class="kr-edit-title" id="page-name" name="name" th:value="${editName}" required
+                           th:placeholder="#{page.edit.name.placeholder}" autocomplete="off">
+                    <div class="kr-edit-meta">
+                        <th:block th:unless="${#lists.isEmpty(templates)}">
+                            <label for="page-template" class="kr-edit-meta-label">
+                                <i class="bi bi-layout-text-window" aria-hidden="true"></i>
+                                <th:block th:text="#{page.new.template}">Template</th:block>
+                            </label>
+                            <select class="form-select" id="page-template" name="template" data-template-picker
+                                    th:attr="hx-get=${page != null} ? '/ui/page/' + ${page.pageId} + '/new' : '/ui/page/new?space=' + ${space.id}"
+                                    hx-include="#page-name" hx-target="#content" hx-trigger="change"
+                                    th:title="#{page.new.template.hint}">
+                                <option value="" th:text="#{page.new.template.blank}">Blank page</option>
+                                <option th:each="option : ${templates}" th:value="${option.id}" th:text="${option.name}"
+                                        th:selected="${template != null and template.id == option.id}">Meeting notes</option>
+                            </select>
+                        </th:block>
+                        <label for="page-labels" class="kr-edit-meta-label">
+                            <i class="bi bi-tag" aria-hidden="true"></i>
+                            <th:block th:text="#{page.new.labels}">Labels</th:block>
+                        </label>
                         <input type="text" class="form-control" id="page-labels" name="labels" th:value="${labelsJoined}"
-                               th:placeholder="#{page.new.labels.placeholder}">
-                        <div class="form-text" style="color:var(--kr-text-3); font-size:11.5px; margin-top:4px;" th:text="#{page.new.labels.hint}">
-                            Up to 32 labels, 64 characters each. Separate with commas.
-                        </div>
+                               th:placeholder="#{page.new.labels.placeholder}" th:title="#{page.new.labels.hint}"
+                               aria-describedby="page-labels-hint">
+                        <span id="page-labels-hint" class="visually-hidden" th:text="#{page.new.labels.hint}">Up to 32 labels, 64 characters each. Separate with commas.</span>
                     </div>
-                    <div class="mb-3">
-                        <label for="page-content" class="form-label" th:text="#{page.new.content}">Content</label>
-                        <textarea class="form-control" id="page-content" data-rich-editor rows="3" name="content" th:text="${editContent}"></textarea>
-                    </div>
+                    <label for="page-content" class="visually-hidden" th:text="#{page.new.content}">Content</label>
+                    <textarea class="form-control" id="page-content" data-rich-editor rows="3" name="content" th:text="${editContent}"></textarea>
                 </div>
 
                 <!-- Tab für Berechtigungen -->

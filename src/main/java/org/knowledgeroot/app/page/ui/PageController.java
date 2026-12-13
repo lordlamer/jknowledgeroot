@@ -37,6 +37,9 @@ import java.util.regex.Pattern;
 @Slf4j
 @RequiredArgsConstructor
 public class PageController {
+    /** Sub-pages listed below the content; the rest are in the sidebar tree. */
+    static final int CHILDREN_SHOWN = 50;
+
     private final PageDao pageImpl;
     private final PagePermissionDao pagePermissionImpl;
     private final PageStarDao pageStarDao;
@@ -148,7 +151,16 @@ public class PageController {
         PageDraft draft = canEdit ? pageEditingService.draft(pid).orElse(null) : null;
         model.addAttribute("draft", draft);
         model.addAttribute("draftStale", draft != null && draft.isStale(page.getRevision()));
-        model.addAttribute("pageContent", draft != null && !page.isPublished() ? draft.content() : page.getContent());
+        // Headings get anchors for the table of contents beside the content.
+        PageOutline outline = PageOutline.of(draft != null && !page.isPublished() ? draft.content() : page.getContent());
+        model.addAttribute("pageContent", outline.html());
+        model.addAttribute("outline", outline.entries());
+
+        // Sub-pages the viewer may see, as on the sidebar; the 51st entry only says that there are more.
+        List<Page> children = pageImpl.listNavigationPages(
+                page.getSpaceId() == null ? 0 : page.getSpaceId(), pageId, 0, currentUserId);
+        model.addAttribute("children", children.size() > CHILDREN_SHOWN ? children.subList(0, CHILDREN_SHOWN) : children);
+        model.addAttribute("moreChildren", children.size() > CHILDREN_SHOWN);
 
         // Star button — only for authenticated users
         boolean canStar = currentUserId != null;

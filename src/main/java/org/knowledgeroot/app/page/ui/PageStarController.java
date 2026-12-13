@@ -69,7 +69,7 @@ public class PageStarController {
         // anything else → the wide button shown in the page header.
         return "sidebar".equals(from)
                 ? "page/star-button :: sidebar"
-                : "page/star-button :: button";
+                : "page/star-button :: header-toggle";
     }
 
     private Integer requireUserId() {

@@ -70,7 +70,7 @@ class NotificationController {
     private static String watchButton(int pageId, boolean watching, Model model) {
         model.addAttribute("pageId", pageId);
         model.addAttribute("watching", watching);
-        return "page/watch-button :: button";
+        return "page/watch-button :: toggle";
     }
 
     @PostMapping("/spaces/{spaceId}/watch")
@@ -88,7 +88,7 @@ class NotificationController {
     private static String spaceButton(int spaceId, boolean watching, Model model) {
         model.addAttribute("spaceId", spaceId);
         model.addAttribute("watchingSpace", watching);
-        return "space/watch-button :: button";
+        return "space/watch-button :: toggle";
     }
 
     @PostMapping("/profile/notifications")
