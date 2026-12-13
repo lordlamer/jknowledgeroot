@@ -2143,10 +2143,14 @@ vorläufiger Gewichtung.
   RP-initiated Logout und Profilabgleich bei jeder Anmeldung (R64);
   Ausdünnen von Versionen, da Autosave die Versionstabelle schneller
   füllt (R62).
-- **Abhängigkeiten aktualisieren:** die in R70 zurückgestellten
-  Major-Sprünge htmx-spring-boot 5.1.0 → 6.0.1 (#298) und htmx.org
-  2.0.10 → 4.0.2 (#328, ersetzt #306) gemeinsam umsetzen, mit eigenem
-  Browsertest für Navigation, Formulare, Editor und Live-Sitzung. Offene
+- **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
+  htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
+  6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
+  umgestellt, 4xx/5xx werden wie bisher nicht getauscht
+  (`htmx.config.noSwap`), Editoren werden vor jedem ersetzenden Tausch
+  abgebaut, `HX-Trigger` für Seitenbaum und Favoriten wird am `document`
+  empfangen; `ApplicationSmokeIT` prüft Zurück/Vorwärts und Favoriten.
+  Offen bleibt Trivy 0.74.0 → 0.77.0 im Image-Audit. Offene
   Patch-Updates (Stand 13. Dezember 2026): Bouncy Castle 1.86 → 1.87
   (#327, #330) und Playwright 1.65.0 → 1.65.2 (#329); diese können vorab
   auf `master` gehen. Erledigt: `.github/dependabot.yml` überwacht neben
