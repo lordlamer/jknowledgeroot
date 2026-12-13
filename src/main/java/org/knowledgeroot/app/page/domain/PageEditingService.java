@@ -25,6 +25,7 @@ public class PageEditingService {
     private final UserContext users;
     private final PageDraftDao drafts;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final PageTrashDao trash;
 
     /**
      * Publishes the submitted name, content and labels as a new version. The page's working copy
@@ -200,15 +201,31 @@ public class PageEditingService {
         if (!expected.equals(page.getRevision())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Page has changed");
     }
 
+    /**
+     * Moves the page with all its sub-pages to the trash of its space (roadmap 1.3); the user must be allowed to
+     * edit every one of them. The page itself keeps a history entry; the sub-pages keep their content as it is.
+     */
     @Transactional
     public void delete(PageId id, Long revision) {
         Integer actor = actor();
         Page page = editablePage(id, actor);
         requireRevision(page, revision);
+        List<Integer> below = trash.liveDescendants(id);
+        for (int child : below) {
+            if (!permissions.hasUserPermission(new PageId(child), actor, PagePermission.PermissionLevel.EDIT)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You may not delete all sub-pages of this page.");
+            }
+        }
+        LocalDateTime now = LocalDateTime.now();
+        trash.markDeleted(below, id.value(), actor, now);
+        for (int child : below) clearWorkingCopy(new PageId(child));
         page.setDeleted(true);
         page.setChangedBy(actor);
-        page.setChangeDate(LocalDateTime.now());
+        page.setChangeDate(now);
         pages.updatePage(page);
+        trash.markDeleted(List.of(id.value()), id.value(), actor, now);
+        // A sub-page created meanwhile below one of them would be left without a live parent.
+        if (trash.hasLiveChildren(below)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Page has changed");
         clearWorkingCopy(id);
     }
 

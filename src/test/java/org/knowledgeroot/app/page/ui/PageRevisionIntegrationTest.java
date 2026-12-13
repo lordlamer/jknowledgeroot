@@ -84,14 +84,13 @@ class PageRevisionIntegrationTest extends IsolatedApplicationTest {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM tag_content WHERE page_id=?",Integer.class,pageId));
     }
 
-    @Test void deletionProtectsChildrenAndRetainsAttachmentsForAdministratorRestore() throws Exception {
+    @Test void deletionRetainsAttachmentsForAdministratorRestore() throws Exception {
         var session=login(editor); var admin=login("integration.admin");
         session.perform(multipart("/ui/file").file(new org.springframework.mock.web.MockMultipartFile("file","keep.txt","text/plain",new byte[]{4,2}))
                 .param("pageId",Integer.toString(pageId))).andExpect(status().is3xxRedirection());
         int file=jdbc.queryForObject("SELECT id FROM file WHERE page_id=?",Integer.class,pageId);
         int child=page("child-delete-"+pageId);
         jdbc.update("UPDATE page SET parent=?,inherit_permissions=TRUE WHERE id=?",pageId,child);
-        session.perform(delete("/ui/page/"+pageId).param("revision","0")).andExpect(status().isConflict());
         session.perform(delete("/ui/page/"+child).param("revision","0")).andExpect(status().is3xxRedirection());
         int childSaved=latest(child);
         session.perform(delete("/ui/page/"+pageId).param("revision","0")).andExpect(status().is3xxRedirection());

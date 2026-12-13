@@ -11,6 +11,7 @@ import { DOMParser as ProseMirrorDOMParser } from '@tiptap/pm/model';
 import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import DOMPurify from 'dompurify';
+import { PageLinkSuggest, openLinkDialog } from './page-links.js';
 import './editor.css';
 
 const instances = new Map();
@@ -194,7 +195,7 @@ function initialize(root) {
       const starterKit = { link: { openOnClick: false, defaultProtocol: 'https', protocols: ['http', 'https', 'mailto'] } };
       const extensions = [
         TableKit, Image.configure({ allowBase64: false }), TextStyleKit, ExistingBlockStyles,
-        TextAlign.configure({ types: ['heading', 'paragraph'] })
+        TextAlign.configure({ types: ['heading', 'paragraph'] }), PageLinkSuggest
       ];
       // In live mode the editor appears once the document is in sync (or live editing proved unavailable),
       // so nobody edits an empty page while updates are still on their way.
@@ -383,7 +384,7 @@ function initialize(root) {
         element.type = 'button';
         element.textContent = label;
         element.title = label;
-        element.addEventListener('click', () => { if (editor) { action(editor); refresh(editor); } });
+        element.addEventListener('click', () => { if (editor) { action(editor, element); refresh(editor); } });
         toolbar.append(element);
         buttons.push({ button: element, active });
       };
@@ -405,11 +406,9 @@ function initialize(root) {
       button(t('editor.numbered-list', 'Numbered list'), e => e.chain().focus().toggleOrderedList().run(), e => e.isActive('orderedList'));
       button(t('editor.quote', 'Quote'), e => e.chain().focus().toggleBlockquote().run(), e => e.isActive('blockquote'));
       button(t('editor.code-block', 'Code block'), e => e.chain().focus().toggleCodeBlock().run(), e => e.isActive('codeBlock'));
-      button(t('editor.link', 'Link'), e => {
-        const url = window.prompt(t('editor.link.prompt', 'Link address'), e.getAttributes('link').href || 'https://');
-        if (url === '') e.chain().focus().extendMarkRange('link').unsetLink().run();
-        else if (url && safeUrl(url)) e.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
-      }, e => e.isActive('link'));
+      // Links: an address or a page title (suggestions), the page button searches pages right away; "[[" in the text too.
+      button(t('editor.link', 'Link'), (e, element) => openLinkDialog(e, element, { safeUrl }), e => e.isActive('link'));
+      button(t('editor.page-link', 'Link page'), (e, element) => openLinkDialog(e, element, { safeUrl, pagesFirst: true }));
       button(t('editor.image', 'Image'), e => {
         const url = window.prompt(t('editor.image.prompt', 'Image address (HTTPS or relative path)'));
         if (url && safeUrl(url) && !url.toLowerCase().startsWith('mailto:')) e.chain().focus().setImage({ src: url }).run();

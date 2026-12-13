@@ -1017,6 +1017,12 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
 .kr-page-toc a:hover { color: var(--kr-text); text-decoration: underline; }
 .kr-page-toc .kr-toc-d1 { padding-left: 12px; }
 .kr-page-toc .kr-toc-d2 { padding-left: 24px; }
+/* Pages linking here (page linking, roadmap 1.3) */
+.kr-backlink-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.kr-backlink-list a { color: var(--kr-text-2); text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kr-backlink-list a:hover { color: var(--kr-text); text-decoration: underline; }
+/* A link to a page that is gone or in the trash */
+.kr-content a.kr-link-missing { color: var(--kr-text-3); text-decoration: line-through; }
 .kr-content :is(h1, h2, h3)[id] { scroll-margin-top: 16px; }
 .kr-page-info p { margin: 0 0 6px; line-height: 1.5; }
 .kr-page-info strong { font-weight: 500; color: var(--kr-text); }
@@ -2509,3 +2515,12 @@ body.kr-dark .kr-upload-error { background: #3a1e1e; color: #fca5a5; }
 .kr-field .ts-dropdown .active { background: var(--kr-surface-2); color: var(--kr-text); }
 .kr-field .ts-dropdown .no-results,
 .kr-ts-hint { color: var(--kr-text-3); }
+
+/* Trash of a space (roadmap 1.3) */
+.kr-trash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.kr-trash-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px;
+    border: 1px solid var(--kr-border); border-radius: 8px; }
+.kr-trash-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kr-trash-meta { color: var(--kr-text-3); font-size: 13px; }
+.kr-trash-actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 720px) { .kr-trash-item { flex-direction: column; align-items: stretch; } }

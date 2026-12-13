@@ -302,7 +302,7 @@ class PagePermissionDatabaseTest {
         insertPage(121, 120, true, false);
         insertPage(130, 999, true, false);
         jdbc.update("UPDATE user SET active = FALSE WHERE id = 11");
-        var dao = new PageImpl(mock(FileDao.class), JdbcClient.create(dataSource));
+        var dao = new PageImpl(mock(FileDao.class), JdbcClient.create(dataSource), new PageLinkIndex(JdbcClient.create(dataSource)));
         var ids = jdbc.queryForList("SELECT id FROM page ORDER BY id", Integer.class);
         for (Integer viewer : java.util.Arrays.asList(null, 10, 11, 12, 999)) {
             var expected = ids.stream().filter(id -> permissions.hasUserPermission(new PageId(id), viewer, VIEW)).toList();
@@ -322,7 +322,7 @@ class PagePermissionDatabaseTest {
         jdbc.update("INSERT INTO page_permission (page_id, role_type, permission_level, create_date, change_date) VALUES (102, 'guest', 'view', NOW(), NOW()), (103, 'guest', 'view', NOW(), NOW())");
         var files = mock(FileDao.class);
         var client = spy(JdbcClient.create(dataSource));
-        var dao = new PageImpl(files, client);
+        var dao = new PageImpl(files, client, new PageLinkIndex(client));
         var filter = org.knowledgeroot.app.page.domain.PageFilter.builder().content("100%_match").start(1).limit(1).build();
         var result = dao.listVisiblePages(filter, null);
         assertEquals(1, result.size());
@@ -341,7 +341,7 @@ class PagePermissionDatabaseTest {
         jdbc.update("INSERT INTO page_permission (page_id, role_type, permission_level, create_date, change_date) SELECT id, 'guest', 'view', NOW(), NOW() FROM page WHERE id >= 5980");
         awaitFullTextIndex("needle", rows.size());
         var client = spy(JdbcClient.create(dataSource));
-        var dao = new PageImpl(mock(FileDao.class), client);
+        var dao = new PageImpl(mock(FileDao.class), client, new PageLinkIndex(client));
         long begin = System.nanoTime();
         var result = dao.listVisiblePages(org.knowledgeroot.app.page.domain.PageFilter.builder().query("needle").start(5).limit(10).build(), null);
         System.out.println("R10 search: 5000 pages, one query, " + ((System.nanoTime() - begin) / 1_000_000) + " ms");
@@ -473,8 +473,8 @@ class PagePermissionDatabaseTest {
         return new ApplicationContextRunner().withUserConfiguration(Transactions.class)
                 .withBean("transactionManager", DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(dataSource))
                 .withBean(PageEditingService.class, () -> new PageEditingService(
-                        new PageImpl(mock(FileDao.class), JdbcClient.create(dataSource)), permissions, labels, users,
-                        new PageDraftImpl(JdbcClient.create(dataSource)), event -> { }));
+                        new PageImpl(mock(FileDao.class), JdbcClient.create(dataSource), new PageLinkIndex(JdbcClient.create(dataSource))), permissions, labels, users,
+                        new PageDraftImpl(JdbcClient.create(dataSource)), event -> { }, new PageTrashImpl(JdbcClient.create(dataSource))));
     }
 
     /** {@code guestMayEditSpace} raises the default space's guest grant from view to edit, the new way to allow guest root pages. */
@@ -484,7 +484,7 @@ class PagePermissionDatabaseTest {
         jdbc.update("UPDATE space_permission SET permission_level = ? WHERE space_id = 1 AND role_type = 'guest'",
                 guestMayEditSpace ? "edit" : "view");
         var client = JdbcClient.create(dataSource);
-        var pages = new PageImpl(mock(FileDao.class), client);
+        var pages = new PageImpl(mock(FileDao.class), client, new PageLinkIndex(client));
         var spaces = new SpaceService(new SpaceRepository(client), pages, permissions, users,
                 mock(org.knowledgeroot.app.security.user.domain.UserDao.class), mock(org.knowledgeroot.app.security.user.domain.GroupDao.class));
         return new ApplicationContextRunner().withUserConfiguration(Transactions.class)

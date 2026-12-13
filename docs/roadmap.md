@@ -2155,7 +2155,26 @@ vorläufiger Gewichtung.
   Ökosysteme in `.github/dependabot.yml` aufgenommen werden.
 - **Seitenverknüpfung:** interne Links mit Vervollständigung im Editor,
   Rückverweise („welche Seiten verweisen hierher"), Umbenennen ohne tote
-  Links, Papierkorb je Space mit Frist.
+  Links, Papierkorb je Space mit Frist. Lokal umgesetzt am 13. Dezember 2026.
+  Entscheidungen: Löschen nimmt Unterseiten mit in den Papierkorb, Frist 30
+  Tage (`KR_TRASH_RETENTION`), danach endgültig mit Anhängen; Wiederherstellen
+  dürfen Space-Administratoren, wer gelöscht hat und wer die Seite bearbeiten
+  durfte; Linktexte umbenannter Seiten passt nur die Anzeige an; Links per
+  `[[`, Button „Seite verlinken" und Vorschlägen im Link-Dialog. Umsetzung:
+  Migration `1.0.26-page-links-and-trash` (`page_link`, `link_revision`,
+  `deleted_at`, `deleted_by`, `trash_root`); `PageLinkIndex` (pflegt den
+  Index bei jedem Anlegen und Ändern in `PageImpl` und beim Import,
+  Nachlauf jede Minute, Rückverweise über die Rechte-CTE),
+  `PageLinkRenderer` (aktueller Titel, markierte Links auf gelöschte
+  Seiten), `PageTrashService` und `PageTrashImpl` (Löschen mit Unterseiten
+  und Sperre gegen gleichzeitig angelegte Unterseiten, Liste, Wiederherstellen,
+  endgültiges Löschen mit Bereinigung gespeicherter Dateien, stündlicher Lauf),
+  Seiten `/spaces/{id}/trash`, Client-API `/pages/suggest`,
+  `/pages/{id}/backlinks`, `/spaces/{id}/trash`, `/trash/{id}`, Editor
+  `frontend/page-links.js`. Geprüft mit `PageLinkingIntegrationTest` und
+  dem Abschnitt `browserPageLinks` in `ApplicationSmokeIT`. Grenzen:
+  Arbeitskopien werden nicht indexiert, nur veröffentlichte Inhalte; Links
+  auf Überschriften werden nicht auf Gültigkeit geprüft.
 - **Diagramme mit draw.io:** Diagramme als Anhang `.drawio.svg` mit
   eingebettetem Modell speichern, so dass sie bearbeitbar bleiben und
   Anzeige, PDF-Export, Versionen und Rechte wie bei Anhängen funktionieren.

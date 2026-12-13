@@ -222,6 +222,8 @@ class InstallationTest {
         pages.forEach(page -> page.put("space_id", 1));
         // R62: every page that existed before working copies counts as published.
         pages.forEach(page -> page.put("published", true));
+        // Page linking and trash (1.3): new columns; nothing indexed or deleted yet.
+        pages.forEach(page -> { page.put("link_revision", null); page.put("deleted_at", null); page.put("deleted_by", null); page.put("trash_root", null); });
         var users = jdbc.queryForList("SELECT * FROM user ORDER BY id");
         // R57: the never-chosen placeholder en_US becomes "automatic" (browser language).
         assertTrue(users.stream().anyMatch(user -> "en_US".equals(user.get("language"))), "fixture has the old placeholder");

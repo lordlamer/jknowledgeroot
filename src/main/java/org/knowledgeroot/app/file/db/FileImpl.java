@@ -115,6 +115,30 @@ public class FileImpl implements FileDao {
     }
 
     @Override
+    public java.util.Set<String> storageKeysOfPages(java.util.Collection<Integer> pageIds) {
+        if (pageIds.isEmpty()) return java.util.Set.of();
+        String in = String.join(",", java.util.Collections.nCopies(pageIds.size(), "?"));
+        return new java.util.HashSet<>(jdbcTemplate.queryForList("SELECT DISTINCT hash FROM file WHERE page_id IN (" + in + ")",
+                String.class, pageIds.toArray()));
+    }
+
+    @Override
+    public void deleteUnreferencedObjects(java.util.Collection<String> keys) {
+        for (String key : keys) {
+            if (key == null) continue;
+            Integer used = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM file WHERE hash = ?", Integer.class, key);
+            if (used != null && used == 0) {
+                try {
+                    fileStorage.delete(key);
+                } catch (RuntimeException ex) {
+                    // An object left behind wastes space only; the next purge does not see it again.
+                    org.slf4j.LoggerFactory.getLogger(FileImpl.class).warn("Could not remove stored object of a purged attachment", ex);
+                }
+            }
+        }
+    }
+
+    @Override
     public void deleteAllFiles() {
         String sql = "UPDATE file SET deleted = true";
         jdbcTemplate.update(sql);

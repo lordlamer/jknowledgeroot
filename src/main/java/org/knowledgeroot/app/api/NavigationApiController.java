@@ -28,6 +28,8 @@ import java.util.Set;
 class NavigationApiController {
     private static final int TREE_PAGE_SIZE = 50;
     private static final int SEARCH_PAGE_SIZE = 20;
+    private static final int SUGGEST_SIZE = 10;
+    private static final int SUGGEST_SCAN = 40;
     private static final int MAX_PATH_DEPTH = 12;
     private final ApiSupport api;
     private final org.knowledgeroot.app.file.domain.AttachmentIndex attachments;
@@ -94,6 +96,29 @@ class NavigationApiController {
                 page.getSearchAttachment())).toList();
         return new ApiModels.SearchResponse(term, hits, offset,
                 results.size() > SEARCH_PAGE_SIZE && offset + SEARCH_PAGE_SIZE <= 100_000);
+    }
+
+    /**
+     * Pages whose name contains {@code q}, for the link suggestions of the editor (roadmap 1.3): names starting with
+     * the text first, then shorter names; only pages the viewer may read, at most ten.
+     */
+    @GetMapping("/pages/suggest")
+    List<ApiModels.PageSuggestion> suggest(@RequestParam("q") String query, @RequestParam(required = false) Integer space) {
+        RequestValidation.text(query, 200);
+        RequestValidation.require(space == null || space > 0);
+        String term = query.trim();
+        if (term.isEmpty()) return List.of();
+        Integer viewer = api.viewer();
+        String lower = term.toLowerCase(java.util.Locale.ROOT);
+        List<Page> found = pages.listVisiblePages(PageFilter.builder().name(term).spaceId(space).newestFirst(true).limit(SUGGEST_SCAN).build(), viewer);
+        Map<Integer, Optional<Page>> parents = new HashMap<>();
+        return found.stream()
+                .sorted(java.util.Comparator.comparing((Page page) -> !page.getName().toLowerCase(java.util.Locale.ROOT).startsWith(lower))
+                        .thenComparingInt(page -> page.getName().length()))
+                .limit(SUGGEST_SIZE)
+                .map(page -> new ApiModels.PageSuggestion(page.getPageId().value(), page.getName(),
+                        path(page.getParent(), viewer, parents), api.spaceRef(page.getSpaceId())))
+                .toList();
     }
 
     @GetMapping("/pages/deleted")

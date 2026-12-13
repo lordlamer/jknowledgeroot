@@ -25,6 +25,7 @@ import java.util.*;
 public class PageImpl implements PageDao {
     private final FileDao fileImpl;
     private final JdbcClient jdbcClient;
+    private final PageLinkIndex links;
 
     @Override
     public List<Page> listNavigationPages(int spaceId, int parent, int after, Integer viewer) {
@@ -490,7 +491,9 @@ public class PageImpl implements PageDao {
 
         Assert.state(update == 1, "Failed to create page: " + page.getName());
 
-        return keyHolder.getKey().intValue();
+        int id = keyHolder.getKey().intValue();
+        links.index(id, page.getContent());
+        return id;
     }
 
     /**
@@ -540,6 +543,12 @@ public class PageImpl implements PageDao {
 
         Assert.state(update == 1, "Failed to update page: " + page.getName());
         page.setRevision(current + 1);
+        links.index(page.getPageId().value(), page.getContent());
+        // A page restored from its history leaves the trash; sub-pages deleted with it stay there as their own entry.
+        if (!Boolean.TRUE.equals(page.getDeleted())) {
+            jdbcClient.sql("UPDATE page SET deleted_at = NULL, deleted_by = NULL, trash_root = NULL WHERE id = ? AND deleted_at IS NOT NULL")
+                    .param(page.getPageId().value()).update();
+        }
     }
 
     @Override

@@ -71,6 +71,7 @@ public class TreeImportService {
     private final TransferRepository repository;
     private final JsonMapper json;
     private final TransactionTemplate transactions;
+    private final org.knowledgeroot.app.page.db.PageLinkIndex links;
 
     @Value("${knowledgeroot.transfer.max-pages:5000}")
     private int maxPages;
@@ -318,7 +319,9 @@ public class TreeImportService {
             if (content == null) content = document.body();
             String dir = page.html().substring(0, page.html().lastIndexOf('/') + 1);
             TransferLinks.importLinks(content, dir, pagePaths, filePaths);
-            repository.setImportedContent(created.get(page.id()), content(name(page.name(), page.id()), content.html()));
+            String html = content(name(page.name(), page.id()), content.html());
+            repository.setImportedContent(created.get(page.id()), html);
+            links.index(created.get(page.id()), html);
         }
         if (!admin && manifest.pages().stream().anyMatch(page -> page.permissions() != null && !page.permissions().inherit())) {
             warnings.add(new Warning("permissions-skipped", null, null));

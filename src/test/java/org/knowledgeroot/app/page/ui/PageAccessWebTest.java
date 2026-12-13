@@ -52,6 +52,9 @@ class PageAccessWebTest {
     @MockitoBean org.knowledgeroot.app.space.CurrentSpace currentSpace;
     @MockitoBean org.knowledgeroot.app.page.template.PageTemplateService templates;
     @MockitoBean org.knowledgeroot.app.notification.NotificationService notifications;
+    @MockitoBean org.knowledgeroot.app.page.domain.PageTrashDao trash;
+    @MockitoBean org.knowledgeroot.app.page.db.PageLinkIndex pageLinks;
+    @MockitoBean PageLinkRenderer linkRenderer;
     private RequestPostProcessor caller;
     private final PageId pageId = new PageId(100);
 
@@ -66,6 +69,7 @@ class PageAccessWebTest {
                 .name("page").content("text").active(true).deleted(false).build());
         when(permissions.permissionSource(pageId)).thenReturn(pageId);
         when(pages.createPage(any())).thenReturn(123);
+        when(linkRenderer.render(any(), any())).thenAnswer(call -> call.getArgument(0));
     }
 
     @Test
