@@ -732,10 +732,26 @@ class ApplicationSmokeIT {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Diagram").setExact(true)).click();
         page.waitForFunction("() => document.querySelector('.tiptap img[src$=\".drawio.png\"]') && !document.querySelector('.kr-drawio-overlay')");
         int diagram = jdbc.queryForObject("SELECT id FROM file WHERE page_id=? AND name LIKE 'diagram-%.drawio.png'", Integer.class, source);
+        // Editing: a double-click opens the diagram again, and saving replaces the same attachment.
+        var replaced = page.waitForResponse(response -> "PUT".equals(response.request().method())
+                && response.url().endsWith("/api/v1/files/" + diagram + "/diagram"),
+                () -> page.locator(".tiptap img[src$='.drawio.png']").dblclick());
+        assertEquals(200, replaced.status(), "saving an edited diagram replaces it");
+        page.waitForFunction("() => !document.querySelector('.kr-drawio-overlay')");
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM file WHERE page_id=? AND name LIKE 'diagram-%.drawio.png'", Integer.class, source),
+                "editing keeps one attachment");
         page.locator("#content form button[type=submit]").first().click();
         page.waitForSelector("#content article.kr-content img[src^='/ui/file/" + diagram + "/download/']");
         assertTrue(page.locator("#content article.kr-content img[src^='/ui/file/" + diagram + "/download/']")
                 .evaluate("img => img.complete && img.naturalWidth === 30").equals(Boolean.TRUE), "the diagram shows as an image");
+        // From the page view: "Edit diagram" opens the editor with draw.io already started for that diagram.
+        var editLink = page.locator("#content article.kr-content .kr-diagram-edit");
+        assertEquals("/ui/page/" + source + "/edit?diagram=" + diagram, editLink.getAttribute("href"));
+        page.locator("#content article.kr-content .kr-diagram").hover();
+        var fromView = page.waitForResponse(response -> "PUT".equals(response.request().method())
+                && response.url().endsWith("/api/v1/files/" + diagram + "/diagram"), editLink::click);
+        assertEquals(200, fromView.status(), "the diagram opened from the page view is saved in place");
+        page.waitForFunction("() => !document.querySelector('.kr-drawio-overlay') && !location.search.includes('diagram=')");
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

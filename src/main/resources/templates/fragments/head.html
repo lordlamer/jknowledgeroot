@@ -341,6 +341,30 @@
             sb.setAttribute('data-starred-empty', empty ? '1' : '0');
         });
 
+        // draw.io diagrams in the page view: for editors a button on each diagram opens it in the editor
+        // (the edit page with ?diagram=<attachment id> starts draw.io for that diagram).
+        function decorateDiagrams(root) {
+            var scope = root && root.querySelectorAll ? root : document;
+            scope.querySelectorAll('article.kr-content[data-diagram-edit]').forEach(function (article) {
+                var edit = article.getAttribute('data-diagram-edit');
+                article.querySelectorAll('img').forEach(function (img) {
+                    var match = /^\/ui\/file\/(\d{1,10})\/download\/[^?#]*\.drawio\.png$/i.exec(img.getAttribute('src') || '');
+                    if (!match || (img.parentElement && img.parentElement.classList.contains('kr-diagram'))) return;
+                    var wrap = document.createElement('span');
+                    wrap.className = 'kr-diagram';
+                    img.replaceWith(wrap);
+                    wrap.appendChild(img);
+                    var link = document.createElement('a');
+                    link.className = 'kr-diagram-edit';
+                    link.href = edit + '?diagram=' + match[1];
+                    link.textContent = krT('editor.diagram.edit', 'Edit diagram');
+                    wrap.appendChild(link);
+                });
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () { decorateDiagrams(document); });
+        document.addEventListener('htmx:after:swap', function () { decorateDiagrams(document); });
+
         // Copy a page link (delegated — works for dynamically-loaded sidebar entries)
         document.addEventListener('click', function (event) {
             var link = event.target.closest('.kr-copy-link');

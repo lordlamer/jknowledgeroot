@@ -105,7 +105,8 @@
 </div>
 
 <div class="kr-page-body">
-    <article class="kr-content" th:utext="${pageContent}">Pagecontent…</article>
+    <article class="kr-content" th:utext="${pageContent}"
+             th:attr="data-diagram-edit=${canEdit and drawioUrl != null} ? '/ui/page/' + ${page.pageId} + '/edit' : null">Pagecontent…</article>
 
     <!-- Beside the content on wide screens, below it on narrow ones: outline, attachments, labels, page info. -->
     <aside class="kr-page-rail">

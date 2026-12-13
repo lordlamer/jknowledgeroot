@@ -106,8 +106,11 @@ Seiten weiter über den Verlauf wiederherstellen (Admin → Deleted pages).
 ## Diagramme mit draw.io
 
 Auf der Bearbeiten-Seite einer bestehenden Seite öffnet der Button „Diagramm"
-den draw.io-Editor im Vollbild. Ist ein Diagramm im Text ausgewählt oder wird
-es doppelt angeklickt, öffnet er dieses Diagramm. „Speichern und beenden"
+den draw.io-Editor im Vollbild. Ist ein Diagramm im Text ausgewählt, heißt der
+Button „Diagramm bearbeiten" und öffnet dieses Diagramm; ein Doppelklick auf das
+Diagramm tut dasselbe. In der Seitenansicht zeigt jedes Diagramm Benutzern mit
+Bearbeitungsrecht beim Darüberfahren den Button „Diagramm bearbeiten": Er öffnet
+die Bearbeiten-Seite und startet draw.io gleich mit diesem Diagramm. „Speichern und beenden"
 speichert es als PNG-Anhang `*.drawio.png` der Seite (doppelte Auflösung, mit
 dem eingebetteten draw.io-Modell) und fügt es als Bild ein; beim erneuten
 Speichern wird der Inhalt desselben Anhangs ersetzt, Links darauf bleiben

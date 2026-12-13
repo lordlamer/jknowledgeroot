@@ -12,7 +12,7 @@ import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import DOMPurify from 'dompurify';
 import { PageLinkSuggest, openLinkDialog } from './page-links.js';
-import { openDrawio, editDiagramsOnDoubleClick, selectedDiagram } from './drawio.js';
+import { openDrawio, editDiagramsOnDoubleClick, selectedDiagram, openRequestedDiagram } from './drawio.js';
 import './editor.css';
 
 const instances = new Map();
@@ -181,8 +181,9 @@ function initialize(root) {
     };
     try {
       const buttons = [];
-      const refresh = editor => buttons.forEach(({ button, active }) => {
+      const refresh = editor => buttons.forEach(({ button, active, update }) => {
         if (active) button.setAttribute('aria-pressed', String(active(editor)));
+        if (update) update(editor, button);
       });
       // Live collaboration (R63): the form names the socket path and the user; without it the editor works alone.
       const form = textarea.form;
@@ -234,6 +235,7 @@ function initialize(root) {
           instances.set(textarea, editor);
           refresh(editor);
           if (form && form.dataset.autosave) autosave(form, textarea, editor);
+          if (form && form.dataset.drawio && form.dataset.pageId) openRequestedDiagram(editor, form);
           return editor;
         } catch (error) {
           fail(error);
@@ -380,14 +382,14 @@ function initialize(root) {
         surface.textContent = t('collab.connecting', 'Connecting live editing…');
         setTimeout(() => { if (!editor) { status('offline'); } }, 8000);
       }
-      const button = (label, action, active) => {
+      const button = (label, action, active, update) => {
         const element = document.createElement('button');
         element.type = 'button';
         element.textContent = label;
         element.title = label;
         element.addEventListener('click', () => { if (editor) { action(editor, element); refresh(editor); } });
         toolbar.append(element);
-        buttons.push({ button: element, active });
+        buttons.push({ button: element, active, update });
       };
       const heading = document.createElement('select');
       heading.setAttribute('aria-label', t('editor.block-format', 'Paragraph format'));
@@ -416,7 +418,11 @@ function initialize(root) {
       });
       // draw.io (roadmap 1.3): only on the edit form of an existing page and when KR_DRAWIO_URL is set.
       if (form && form.dataset.drawio && form.dataset.pageId) {
-        button(t('editor.diagram', 'Diagram'), e => openDrawio(e, form, selectedDiagram(e)));
+        // With a diagram selected the button edits it; a double-click on a diagram does the same.
+        button(t('editor.diagram', 'Diagram'), e => openDrawio(e, form, selectedDiagram(e)), null, (e, element) => {
+          const label = selectedDiagram(e) ? t('editor.diagram.edit', 'Edit diagram') : t('editor.diagram', 'Diagram');
+          if (element.textContent !== label) { element.textContent = label; element.title = label; }
+        });
         editDiagramsOnDoubleClick(surface, () => editor, form);
       }
       button(t('editor.table', 'Table'), e => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run());

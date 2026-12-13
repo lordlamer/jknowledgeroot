@@ -138,3 +138,35 @@ export function selectedDiagram(editor) {
   const id = diagramId(src);
   return id == null ? null : { id, src };
 }
+
+/**
+ * Opens the diagram named in the address (?diagram=<attachment id>, set by "Edit diagram" in the page view) once
+ * the editor holds it; with live editing the content can arrive a moment after the editor starts.
+ */
+export function openRequestedDiagram(editor, form) {
+  const params = new URLSearchParams(window.location.search);
+  const wanted = Number(params.get('diagram'));
+  if (!Number.isInteger(wanted) || wanted <= 0) return;
+  params.delete('diagram');
+  const query = params.toString();
+  window.history.replaceState(window.history.state, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+  const find = () => {
+    let found = null;
+    editor.state.doc.descendants(node => {
+      if (found) return false;
+      if (node.type.name === 'image' && diagramId(node.attrs.src) === wanted) found = { id: wanted, src: node.attrs.src };
+      return !found;
+    });
+    return found;
+  };
+  const open = diagram => { if (!editor.isDestroyed) openDrawio(editor, form, diagram); };
+  const now = find();
+  if (now) { open(now); return; }
+  const started = Date.now();
+  const wait = () => {
+    const diagram = find();
+    if (diagram || Date.now() - started > 10000) editor.off('update', wait);
+    if (diagram) open(diagram);
+  };
+  editor.on('update', wait);
+}
