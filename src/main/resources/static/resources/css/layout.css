@@ -1242,8 +1242,7 @@ body.kr-dark .kr-callout.warn { background: #3a2f12; color: #fbbf77; }
 
 .kr-editor-pane { padding: 24px 28px; max-width: 900px; }
 
-/* Editing view (page/edit, page/new): the page tree steps aside, a slim bar stays on top, title and text get the room. */
-.app-main:has(.kr-edit-view) > .app-sidebar { display: none; }
+/* Editing view (page/edit, page/new): a slim bar stays on top, title and text get the full width of the content area. */
 .kr-edit-view { --kr-edit-bar-h: 53px; min-height: 100%; }
 .kr-edit-bar {
     position: sticky;

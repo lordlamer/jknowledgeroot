@@ -5,7 +5,7 @@
     <title th:text="#{page.new.title}">Knowledgeroot :: New page</title>
 </head>
 <body>
-<!-- Same full-width editing layout as page/edit: the page tree is hidden while a .kr-edit-view is shown. -->
+<!-- Same full-width editing layout as page/edit (.kr-edit-view in layout.css). -->
 <form class="kr-edit-view" hx-post="/ui/page/new" hx-target="#content">
     <h1 class="visually-hidden" th:text="#{page.new.heading}">New page</h1>
 

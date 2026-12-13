@@ -5,7 +5,7 @@
     <title th:text="#{page.edit.title}">Knowledgeroot :: Edit page</title>
 </head>
 <body>
-<!-- Editing takes the whole content area: the page tree is hidden while a .kr-edit-view is shown (see layout.css). -->
+<!-- Editing takes the whole content area beside the page tree; the layout is .kr-edit-view in layout.css. -->
 <form class="kr-edit-view" th:hx-post="'/ui/page/' + ${page.pageId} + '/edit'" hx-target="#content"
       th:attr="data-autosave='/ui/page/' + ${page.pageId} + '/draft',data-collab='/ui/page/' + ${page.pageId} + '/collab',data-collab-user=${collabUser}">
     <input type="hidden" name="revision" th:value="${page.revision}">
