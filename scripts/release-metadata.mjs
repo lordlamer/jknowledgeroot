@@ -40,7 +40,7 @@ const databaseVersion = run('docker',['run','--rm','--network','none','--read-on
 assert.match(databaseVersion, /\b12\.3\.3-MariaDB\b/, 'Unexpected database server version');
 const databaseGlibc = run('docker',['run','--rm','--network','none','--read-only','--entrypoint','dpkg-query',dbInspect.Id,
   '--show','--showformat=${Package}=${Version}\n','libc6','libc-bin']);
-assert.equal(databaseGlibc, 'libc-bin=2.39-0ubuntu8.9\nlibc6=2.39-0ubuntu8.9', 'Database glibc fixes missing');
+assert.equal(databaseGlibc, 'libc-bin=2.39-0ubuntu8.13\nlibc6=2.39-0ubuntu8.13', 'Database glibc fixes missing');
 const baseImage = file => readFileSync(file,'utf8').match(/^FROM\s+(\S+)/m)?.[1];
 const audit = (prefix, inspected) => ({report:`target/${prefix}.json`, summary:`target/${prefix}-summary.json`,
   ...verifyAuditEvidence(readFileSync(`target/${prefix}.json`), readFileSync(`target/${prefix}-summary.json`), inspected)});
