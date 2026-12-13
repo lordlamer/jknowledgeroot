@@ -420,8 +420,10 @@ function initialize(root) {
       if (form && form.dataset.drawio && form.dataset.pageId) {
         // With a diagram selected the button edits it; a double-click on a diagram does the same.
         button(t('editor.diagram', 'Diagram'), e => openDrawio(e, form, selectedDiagram(e)), null, (e, element) => {
-          const label = selectedDiagram(e) ? t('editor.diagram.edit', 'Edit diagram') : t('editor.diagram', 'Diagram');
+          const selected = !!selectedDiagram(e);
+          const label = selected ? t('editor.diagram.edit', 'Edit diagram') : t('editor.diagram', 'Diagram');
           if (element.textContent !== label) { element.textContent = label; element.title = label; }
+          element.classList.toggle('kr-tool-highlight', selected);
         });
         editDiagramsOnDoubleClick(surface, () => editor, form);
       }

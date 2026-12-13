@@ -732,6 +732,10 @@ class ApplicationSmokeIT {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Diagram").setExact(true)).click();
         page.waitForFunction("() => document.querySelector('.tiptap img[src$=\".drawio.png\"]') && !document.querySelector('.kr-drawio-overlay')");
         int diagram = jdbc.queryForObject("SELECT id FROM file WHERE page_id=? AND name LIKE 'diagram-%.drawio.png'", Integer.class, source);
+        // Selecting a diagram marks it and turns the toolbar button into a highlighted "Edit diagram".
+        page.locator(".tiptap img[src$='.drawio.png']").click();
+        assertThat(page.locator(".tiptap img.ProseMirror-selectednode")).hasCount(1);
+        assertThat(page.locator(".kr-rich-toolbar button.kr-tool-highlight")).hasText("Edit diagram");
         // Editing: a double-click opens the diagram again, and saving replaces the same attachment.
         var replaced = page.waitForResponse(response -> "PUT".equals(response.request().method())
                 && response.url().endsWith("/api/v1/files/" + diagram + "/diagram"),
