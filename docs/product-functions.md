@@ -103,6 +103,26 @@ Seiten, die vor diesem Update gelöscht wurden, liegen ab dem Update im
 Papierkorb; ihre Frist beginnt mit dem Update. Administratoren können einzelne
 Seiten weiter über den Verlauf wiederherstellen (Admin → Deleted pages).
 
+## Diagramme mit draw.io
+
+Auf der Bearbeiten-Seite einer bestehenden Seite öffnet der Button „Diagramm"
+den draw.io-Editor im Vollbild. Ist ein Diagramm im Text ausgewählt oder wird
+es doppelt angeklickt, öffnet er dieses Diagramm. „Speichern und beenden"
+speichert es als PNG-Anhang `*.drawio.png` der Seite (doppelte Auflösung, mit
+dem eingebetteten draw.io-Modell) und fügt es als Bild ein; beim erneuten
+Speichern wird der Inhalt desselben Anhangs ersetzt, Links darauf bleiben
+gültig. Weil das Diagramm ein normales Bild ist, erscheint es in der
+Seitenansicht, im PDF- und Word-Export und im ZIP-Export, und es gelten die
+Rechte der Seite. Ältere Versionen der Seite zeigen das aktuelle Diagramm.
+
+Der Editor wird im Einbettungsmodus von `KR_DRAWIO_URL` geladen (Standard
+`https://embed.diagrams.net`); die Diagrammdaten gehen nur zwischen Browser und
+Knowledgeroot hin und her. Wer keine fremden Dienste nutzen will, betreibt einen
+eigenen draw.io-Server und nennt ihn dort, oder setzt die Variable leer, dann
+fehlt der Button. Neue Seiten bekommen Diagramme nach dem ersten Speichern.
+Über die Client-API: `POST /api/v1/pages/{id}/diagrams` und
+`PUT /api/v1/files/{id}/diagram` ([client-api.md](client-api.md)).
+
 ## Versionen vergleichen
 
 **History → Compare with current** vergleicht einen gespeicherten Stand mit der

@@ -2183,7 +2183,22 @@ vorläufiger Gewichtung.
   embed.diagrams.net verwendet werden kann (keine Inhalte an fremde
   Dienste). Anzeige nur als `<img>`, nie als eingebettetes SVG. Als
   kleinere Ergänzung Mermaid-Diagramme als Textblock, die auch
-  KI-Assistenten über MCP schreiben können.
+  KI-Assistenten über MCP schreiben können. Lokal umgesetzt am
+  13. Dezember 2026 ohne Mermaid (eigener Schritt). Entscheidungen: PNG
+  statt SVG (`*.drawio.png` mit doppelter Auflösung und eingebettetem Modell,
+  damit PDF- und Word-Export es einbetten; ein Anhang statt SVG plus PNG),
+  Standard embed.diagrams.net, über `KR_DRAWIO_URL` änderbar oder
+  abschaltbar. Umsetzung: `DiagramService` (prüft PNG-Signatur und
+  draw.io-Modell, ersetzt den Inhalt desselben Anhangs über
+  `FileDao.replaceContent` und entfernt den alten gespeicherten Inhalt),
+  `DrawioSettings`, Client-API `POST /pages/{id}/diagrams`,
+  `PUT /files/{id}/diagram`, Editor `frontend/drawio.js` (Vollbild-Frame,
+  Einbettungsprotokoll mit Herkunftsprüfung, Button und Doppelklick).
+  Geprüft mit `DiagramIntegrationTest`, `DrawioSettingsTest` und
+  `browserDiagram` in `ApplicationSmokeIT` (draw.io dort durch eine
+  Testseite mit demselben Protokoll ersetzt). Grenzen: ältere Versionen
+  einer Seite zeigen das aktuelle Diagramm; neue Seiten erst nach dem ersten
+  Speichern.
 - **Seitenansicht überarbeiten:** Aufbau näher an gewohnten Wikis wie
   Confluence. Kopf, Aktionen und Inhalt in einer gemeinsamen Spalte;
   Autor und letzte Änderung direkt unter dem Titel statt am Seitenende;

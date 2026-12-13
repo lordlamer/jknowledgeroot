@@ -442,6 +442,7 @@ class ApplicationSmokeIT {
             browserHtmxNavigation(page, server, jdbc);
             browserImport(page, server, jdbc);
             browserPageLinks(page, server, jdbc);
+            browserDiagram(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -692,6 +693,49 @@ class ApplicationSmokeIT {
         page.waitForSelector("#content a[hx-get$='/edit']");
         page.navigate(uri(server, "/ui/page/" + parent).toString());
         assertThat(page.locator(".kr-backlinks")).containsText("Browser import");
+    }
+
+    /**
+     * draw.io: the "Diagram" button opens the configured editor in embed mode. A stand-in for embed.diagrams.net speaks
+     * the embed protocol (init, load, save, export) and returns a PNG with a model, which becomes an attachment and an image.
+     */
+    private void browserDiagram(Page page, TestServer server, JdbcTemplate jdbc) throws Exception {
+        var image = new java.awt.image.BufferedImage(30, 20, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", png);
+        byte[] bytes = png.toByteArray();
+        byte[] text = "mxfile\0<mxfile/>".getBytes(StandardCharsets.ISO_8859_1);
+        var crc = new java.util.zip.CRC32();
+        crc.update("tEXt".getBytes(StandardCharsets.ISO_8859_1));
+        crc.update(text);
+        var withModel = new java.io.ByteArrayOutputStream();
+        withModel.write(bytes, 0, bytes.length - 12);
+        withModel.write(java.nio.ByteBuffer.allocate(4).putInt(text.length).array());
+        withModel.write("tEXt".getBytes(StandardCharsets.ISO_8859_1));
+        withModel.write(text);
+        withModel.write(java.nio.ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
+        withModel.write(bytes, bytes.length - 12, 12);
+        String dataUrl = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(withModel.toByteArray());
+        String standIn = "<!DOCTYPE html><html><body><script>"
+                + "addEventListener('message', e => { const m = JSON.parse(e.data);"
+                + " if (m.action === 'load') parent.postMessage(JSON.stringify({event: 'save', xml: '<mxfile/>', exit: true}), '*');"
+                + " if (m.action === 'export' && m.format === 'xmlpng' && m.scale === 2)"
+                + "   parent.postMessage(JSON.stringify({event: 'export', format: 'xmlpng', data: '" + dataUrl + "'}), '*'); });"
+                + "parent.postMessage(JSON.stringify({event: 'init'}), '*');</script></body></html>";
+        page.context().route("https://embed.diagrams.net/**", route -> route.fulfill(new Route.FulfillOptions()
+                .setContentType("text/html").setBody(standIn)));
+        int source = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser import'", Integer.class);
+        page.navigate(uri(server, "/ui/page/" + source + "/edit").toString());
+        page.waitForSelector(".tiptap");
+        page.locator(".tiptap").click();
+        page.keyboard().press("Control+End");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Diagram").setExact(true)).click();
+        page.waitForFunction("() => document.querySelector('.tiptap img[src$=\".drawio.png\"]') && !document.querySelector('.kr-drawio-overlay')");
+        int diagram = jdbc.queryForObject("SELECT id FROM file WHERE page_id=? AND name LIKE 'diagram-%.drawio.png'", Integer.class, source);
+        page.locator("#content form button[type=submit]").first().click();
+        page.waitForSelector("#content article.kr-content img[src^='/ui/file/" + diagram + "/download/']");
+        assertTrue(page.locator("#content article.kr-content img[src^='/ui/file/" + diagram + "/download/']")
+                .evaluate("img => img.complete && img.naturalWidth === 30").equals(Boolean.TRUE), "the diagram shows as an image");
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

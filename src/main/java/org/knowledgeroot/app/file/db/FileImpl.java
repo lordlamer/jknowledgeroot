@@ -109,6 +109,25 @@ public class FileImpl implements FileDao {
     }
 
     @Override
+    public String replaceContent(int fileId, MultipartFile file, Integer actor) {
+        policy.validate(new MultipartFile[]{file});
+        String previous = jdbcTemplate.queryForObject("SELECT hash FROM file WHERE id = ? AND deleted = false FOR UPDATE", String.class, fileId);
+        try (StagedUpload staged = StagedUpload.read(file, policy.maxFileBytes())) {
+            if (!fileStorage.exists(staged.key)) {
+                try (InputStream input = Files.newInputStream(staged.path)) {
+                    fileStorage.store(staged.key, input);
+                }
+            }
+            jdbcTemplate.update("UPDATE file SET hash = ?, size = ?, type = ?, changed_by = ?, change_date = ? WHERE id = ?",
+                    staged.key, staged.size, file.getContentType() == null || file.getContentType().isBlank()
+                            ? "application/octet-stream" : file.getContentType(), actor, LocalDateTime.now(), fileId);
+            return previous;
+        } catch (IOException ex) {
+            throw new StorageException("Failed to stage upload", ex);
+        }
+    }
+
+    @Override
     public void deleteFileById(long id) {
         String sql = "UPDATE file SET deleted = true WHERE id = ?";
         jdbcTemplate.update(sql, id);

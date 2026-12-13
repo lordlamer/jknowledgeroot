@@ -12,6 +12,7 @@ import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import DOMPurify from 'dompurify';
 import { PageLinkSuggest, openLinkDialog } from './page-links.js';
+import { openDrawio, editDiagramsOnDoubleClick, selectedDiagram } from './drawio.js';
 import './editor.css';
 
 const instances = new Map();
@@ -413,6 +414,11 @@ function initialize(root) {
         const url = window.prompt(t('editor.image.prompt', 'Image address (HTTPS or relative path)'));
         if (url && safeUrl(url) && !url.toLowerCase().startsWith('mailto:')) e.chain().focus().setImage({ src: url }).run();
       });
+      // draw.io (roadmap 1.3): only on the edit form of an existing page and when KR_DRAWIO_URL is set.
+      if (form && form.dataset.drawio && form.dataset.pageId) {
+        button(t('editor.diagram', 'Diagram'), e => openDrawio(e, form, selectedDiagram(e)));
+        editDiagramsOnDoubleClick(surface, () => editor, form);
+      }
       button(t('editor.table', 'Table'), e => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run());
       button(t('editor.add-row', 'Add row'), e => e.chain().focus().addRowAfter().run());
       button(t('editor.add-column', 'Add column'), e => e.chain().focus().addColumnAfter().run());
