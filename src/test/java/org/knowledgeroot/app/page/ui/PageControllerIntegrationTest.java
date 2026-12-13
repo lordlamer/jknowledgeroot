@@ -83,6 +83,27 @@ class PageControllerIntegrationTest extends IsolatedApplicationTest {
                 .andExpect(content().string(containsString("second.pdf")));
     }
 
+    @Test void pageViewListsTheOutlineAndOnlyTheSubPagesTheViewerMaySee() throws Exception {
+        jdbc.update("UPDATE page SET content='<h2>Setup</h2><p>a</p><h3>Details</h3>' WHERE id=?", pageId);
+        int visible = page("visible-child-" + pageId);
+        int hidden = page("hidden-child-" + pageId);
+        jdbc.update("UPDATE page SET parent=? WHERE id IN (?,?)", pageId, visible, hidden);
+        grant(visible, "user", readerId, "view");
+
+        login(reader).perform(get("/ui/page/" + pageId)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<h2 id=\"h-setup\">Setup</h2>")))
+                .andExpect(content().string(containsString("href=\"#h-details\"")))
+                .andExpect(content().string(containsString("visible-child-" + pageId)))
+                .andExpect(content().string(not(containsString("hidden-child-" + pageId))))
+                .andExpect(content().string(containsString("class=\"kr-btn kr-copy-link\"")))
+                .andExpect(content().string(not(containsString("/ui/page/" + pageId + "/history"))));
+        login(editor).perform(get("/ui/page/" + pageId)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/ui/page/" + pageId + "/history")));
+        jdbc.update("UPDATE page SET content='<h2>Only one</h2>' WHERE id=?", pageId);
+        login(reader).perform(get("/ui/page/" + pageId))
+                .andExpect(content().string(not(containsString("kr-page-toc"))));
+    }
+
     @Test void searchRendersHighlightedHitsWithVisiblePathAndEscapesTheQuery() throws Exception {
         String name = jdbc.queryForObject("SELECT name FROM page WHERE id=?", String.class, pageId);
         jdbc.update("UPDATE page SET parent=?, content='<p>Findme &amp; more</p>' WHERE id=?", otherPageId, pageId);

@@ -6,6 +6,7 @@
 </head>
 <body>
 
+<div class="kr-page-view">
 <nav th:aria-label="#{common.breadcrumb}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="/ui/welcome" hx-get="/ui/welcome" hx-target="#content" hx-push-url="true" th:text="#{common.home}">Home</a></li>
@@ -24,20 +25,22 @@
 <header class="kr-page-header">
     <div class="kr-page-title-wrap">
         <h1 class="kr-page-title" th:text="${page.name}">Page title</h1>
-        <div class="kr-page-labels" th:if="${labels != null and !#lists.isEmpty(labels)}">
-            <span class="kr-tag" th:each="label : ${labels}" th:text="${label}">label</span>
-        </div>
+        <p class="kr-page-byline">
+            <th:block th:text="#{page.show.changed-by}">Changed by</th:block>
+            <strong th:text="${page.changedByLogin != null ? page.changedByLogin : (page.changedBy != null ? page.changedBy : #messages.msg('page.show.guest'))}">User</strong>
+            <th:block th:text="#{page.show.at}">at</th:block>
+            <span th:text="${#temporals.format(page.changeDate, #messages.msg('format.datetime'))}">01.01.2023</span>
+        </p>
     </div>
     <div class="kr-page-actions">
         <th:block th:if="${canStar}" th:insert="~{page/star-button :: button}"></th:block>
         <th:block th:if="${canStar}" th:insert="~{page/watch-button :: button}"></th:block>
+        <!-- Copies the page address; the handler for .kr-copy-link is in fragments/head. -->
+        <button type="button" class="kr-btn kr-copy-link" th:data-page-id="${page.pageId}" th:title="#{js.link.copy}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <th:block th:text="#{page.show.share}">Share</th:block>
+        </button>
         <th:block th:if="${canEdit}">
-            <a class="kr-btn" th:href="@{'/ui/page/' + ${page.pageId} + '/history'}"
-               th:attr="hx-get='/ui/page/' + ${page.pageId} + '/history'" hx-target="#content" hx-push-url="true" th:text="#{common.history}">History</a>
-            <a class="kr-btn" href="#" th:title="#{page.show.share}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
-                <th:block th:text="#{page.show.share}">Share</th:block>
-            </a>
             <a class="kr-btn primary" href="#"
                th:attr="hx-get='/ui/page/' + ${page.pageId} + '/edit'"
                hx-target="#content" hx-push-url="true" th:text="#{common.edit}">Edit</a>
@@ -97,80 +100,107 @@
     </div>
 </div>
 
-<section class="kr-content-area">
+<div class="kr-page-body">
     <article class="kr-content" th:utext="${pageContent}">Pagecontent…</article>
 
-    <section class="kr-attachments" th:if="${!#lists.isEmpty(files) or canEdit}" aria-labelledby="kr-attachments-title">
-        <div class="kr-attachments-head">
-            <h3 id="kr-attachments-title"><th:block th:text="#{page.show.attachments.heading}">Attachments</th:block> <span class="kr-c-count" th:unless="${#lists.isEmpty(files)}" th:text="${#lists.size(files)}">0</span></h3>
-            <button th:if="${canEdit}" type="button" class="kr-btn sm" data-kr-upload-open>
-                <i class="bi bi-paperclip" aria-hidden="true"></i> <th:block th:text="#{page.show.upload-files}">Upload files</th:block>
-            </button>
-        </div>
-        <div class="kr-attach-row" th:unless="${#lists.isEmpty(files)}">
-            <div th:each="file : ${files}" class="kr-attach-item"
-                 th:with="ext=${#strings.contains(file.name, '.') ? #strings.toUpperCase(file.name.substring(file.name.lastIndexOf('.') + 1)) : #messages.msg('page.show.attachments.file-type')}">
-                <a class="kr-attach-card" th:href="@{/ui/file/{id}/download/{name}(id=${file.id},name=${file.name})}" th:title="#{page.show.attachments.download(${file.name})}">
-                    <span class="kr-attach-ico" th:text="${#strings.length(ext) > 4 ? #strings.substring(ext, 0, 4) : ext}">PDF</span>
-                    <span class="kr-attach-meta">
-                        <span class="kr-n" th:text="${file.name}">filename</span>
-                        <span class="kr-s" th:text="${file.size == null ? '' : (file.size < 1024 ? #messages.msg('page.show.attachments.size-b', file.size) : (file.size < 1048576 ? #messages.msg('page.show.attachments.size-kb', #numbers.formatDecimal(file.size / 1024.0, 1, 1)) : #messages.msg('page.show.attachments.size-mb', #numbers.formatDecimal(file.size / 1048576.0, 1, 1))))}">size</span>
-                    </span>
-                </a>
-                <button th:if="${canEdit}" type="button" class="kr-attach-del" th:title="#{page.show.attachments.delete(${file.name})}" th:aria-label="#{page.show.attachments.delete(${file.name})}"
-                        th:hx-delete="@{'/ui/file/' + ${file.id}}" hx-target="closest .kr-attach-item" hx-swap="outerHTML"
-                        th:hx-confirm="#{page.show.attachments.delete.confirm(${file.name})}">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+    <!-- Beside the content on wide screens, below it on narrow ones: outline, attachments, labels, page info. -->
+    <aside class="kr-page-rail">
+        <nav class="kr-rail-section kr-page-toc" th:if="${!#lists.isEmpty(outline)}" aria-labelledby="kr-toc-title">
+            <h2 id="kr-toc-title" class="kr-rail-title" th:text="#{page.show.on-this-page}">On this page</h2>
+            <ol>
+                <li th:each="entry : ${outline}" th:class="'kr-toc-d' + ${entry.depth()}">
+                    <a th:href="'#' + ${entry.id()}" th:text="${entry.text()}">Heading</a>
+                </li>
+            </ol>
+        </nav>
+
+        <section class="kr-rail-section kr-attachments" th:if="${!#lists.isEmpty(files) or canEdit}" aria-labelledby="kr-attachments-title">
+            <div class="kr-rail-head">
+                <h2 id="kr-attachments-title" class="kr-rail-title"><th:block th:text="#{page.show.attachments.heading}">Attachments</th:block> <span class="kr-c-count" th:unless="${#lists.isEmpty(files)}" th:text="'· ' + ${#lists.size(files)}">· 0</span></h2>
+                <button th:if="${canEdit and !#lists.isEmpty(files)}" type="button" class="kr-iconbtn" data-kr-upload-open
+                        th:title="#{page.show.upload-files}" th:aria-label="#{page.show.upload-files}">
+                    <i class="bi bi-paperclip" aria-hidden="true"></i>
                 </button>
             </div>
-        </div>
-        <button th:if="${canEdit and #lists.isEmpty(files)}" type="button" class="kr-attach-empty" data-kr-upload-open>
-            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
-            <span th:text="#{page.show.attachments.empty}">No attachments yet. Drop files here or click to upload.</span>
-        </button>
-    </section>
-
-    <dialog th:if="${canEdit}" id="krUploadDialog" class="kr-dialog" aria-labelledby="krUploadTitle"
-            th:data-page-id="${page.pageId}" th:data-max-files="${uploadMaxFiles}" th:data-max-file-bytes="${uploadMaxFileBytes}">
-        <form method="dialog" class="kr-dialog-body">
-            <header class="kr-dialog-head">
-                <h2 id="krUploadTitle" th:text="#{page.show.upload-files}">Upload files</h2>
-                <button type="button" class="kr-iconbtn" data-kr-upload-close th:aria-label="#{common.close}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-            </header>
-            <label class="kr-dropzone" for="krUploadInput">
+            <ul class="kr-attach-list" th:unless="${#lists.isEmpty(files)}">
+                <li th:each="file : ${files}" class="kr-attach-item">
+                    <a class="kr-attach-link" th:href="@{/ui/file/{id}/download/{name}(id=${file.id},name=${file.name})}" th:title="#{page.show.attachments.download(${file.name})}">
+                        <span class="kr-n" th:text="${file.name}">filename</span>
+                        <span class="kr-s" th:text="${file.size == null ? '' : (file.size < 1024 ? #messages.msg('page.show.attachments.size-b', file.size) : (file.size < 1048576 ? #messages.msg('page.show.attachments.size-kb', #numbers.formatDecimal(file.size / 1024.0, 1, 1)) : #messages.msg('page.show.attachments.size-mb', #numbers.formatDecimal(file.size / 1048576.0, 1, 1))))}">size</span>
+                    </a>
+                    <button th:if="${canEdit}" type="button" class="kr-attach-del" th:title="#{page.show.attachments.delete(${file.name})}" th:aria-label="#{page.show.attachments.delete(${file.name})}"
+                            th:hx-delete="@{'/ui/file/' + ${file.id}}" hx-target="closest .kr-attach-item" hx-swap="outerHTML"
+                            th:hx-confirm="#{page.show.attachments.delete.confirm(${file.name})}">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </li>
+            </ul>
+            <button th:if="${canEdit and #lists.isEmpty(files)}" type="button" class="kr-attach-empty" data-kr-upload-open>
                 <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
-                <strong th:text="#{page.show.upload.drop}">Drop files here or click to choose</strong>
-                <span th:text="#{page.show.upload.limits(${uploadMaxFiles}, ${uploadMaxFileBytes / 1048576})}">Up to 10 files</span>
-                <input id="krUploadInput" type="file" multiple class="visually-hidden">
-            </label>
-            <ul class="kr-upload-list" aria-live="polite"></ul>
-            <div class="kr-upload-progress" hidden><div class="kr-upload-bar"></div></div>
-            <p class="kr-upload-error" role="alert" hidden></p>
-            <footer class="kr-dialog-foot">
-                <button type="button" class="kr-btn" data-kr-upload-close th:text="#{common.cancel}">Cancel</button>
-                <button type="button" class="kr-btn accent" data-kr-upload-submit disabled th:text="#{page.show.upload.submit}">Upload</button>
-            </footer>
-        </form>
-    </dialog>
+                <span th:text="#{page.show.attachments.empty}">No attachments yet. Drop files here or click to upload.</span>
+            </button>
+        </section>
 
-    <div th:replace="~{page/comments :: comments}"></div>
+        <section class="kr-rail-section" th:if="${labels != null and !#lists.isEmpty(labels)}" aria-labelledby="kr-labels-title">
+            <h2 id="kr-labels-title" class="kr-rail-title" th:text="#{page.show.labels}">Labels</h2>
+            <div class="kr-page-labels">
+                <span class="kr-tag" th:each="label : ${labels}" th:text="${label}">label</span>
+            </div>
+        </section>
+
+        <section class="kr-rail-section kr-page-info" aria-labelledby="kr-info-title">
+            <h2 id="kr-info-title" class="kr-rail-title" th:text="#{page.show.info}">Page info</h2>
+            <p>
+                <th:block th:text="#{page.show.created-by}">Created by</th:block>
+                <strong th:text="${page.createdByLogin != null ? page.createdByLogin : (page.createdBy != null ? page.createdBy : #messages.msg('page.show.guest'))}">User</strong>
+                <th:block th:text="#{page.show.at}">at</th:block>
+                <span th:text="${#temporals.format(page.createDate, #messages.msg('format.datetime'))}">01.01.2023</span>
+            </p>
+            <a th:if="${canEdit}" th:href="@{'/ui/page/' + ${page.pageId} + '/history'}"
+               th:attr="hx-get='/ui/page/' + ${page.pageId} + '/history'" hx-target="#content" hx-push-url="true" th:text="#{common.history}">History</a>
+        </section>
+    </aside>
+</div>
+
+<section class="kr-page-children" th:if="${!#lists.isEmpty(children)}" aria-labelledby="kr-children-title">
+    <h2 id="kr-children-title" th:text="#{page.show.children}">Sub-pages</h2>
+    <ul>
+        <li th:each="child : ${children}">
+            <a th:href="@{'/ui/page/' + ${child.pageId}}" th:attr="hx-get='/ui/page/' + ${child.pageId}"
+               hx-target="#content" hx-push-url="true">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                <span th:text="${child.name}">Sub-page</span>
+            </a>
+        </li>
+    </ul>
+    <p th:if="${moreChildren}" class="kr-page-children-more" th:text="#{page.show.more-children}">More sub-pages are in the page tree.</p>
 </section>
 
-<footer class="kr-page-foot">
-    <span>
-        <th:block th:text="#{page.show.created-by}">Created by</th:block>
-        <strong th:text="${page.createdByLogin != null ? page.createdByLogin : (page.createdBy != null ? page.createdBy : #messages.msg('page.show.guest'))}">User</strong>
-        <th:block th:text="#{page.show.at}">at</th:block>
-        <span th:text="${#temporals.format(page.createDate, #messages.msg('format.datetime'))}">01.01.2023</span>
-    </span>
-    <span class="kr-dotsep">·</span>
-    <span>
-        <th:block th:text="#{page.show.changed-by}">Changed by</th:block>
-        <strong th:text="${page.changedByLogin != null ? page.changedByLogin : (page.changedBy != null ? page.changedBy : #messages.msg('page.show.guest'))}">User</strong>
-        <th:block th:text="#{page.show.at}">at</th:block>
-        <span th:text="${#temporals.format(page.changeDate, #messages.msg('format.datetime'))}">01.01.2023</span>
-    </span>
-</footer>
+<dialog th:if="${canEdit}" id="krUploadDialog" class="kr-dialog" aria-labelledby="krUploadTitle"
+        th:data-page-id="${page.pageId}" th:data-max-files="${uploadMaxFiles}" th:data-max-file-bytes="${uploadMaxFileBytes}">
+    <form method="dialog" class="kr-dialog-body">
+        <header class="kr-dialog-head">
+            <h2 id="krUploadTitle" th:text="#{page.show.upload-files}">Upload files</h2>
+            <button type="button" class="kr-iconbtn" data-kr-upload-close th:aria-label="#{common.close}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <label class="kr-dropzone" for="krUploadInput">
+            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+            <strong th:text="#{page.show.upload.drop}">Drop files here or click to choose</strong>
+            <span th:text="#{page.show.upload.limits(${uploadMaxFiles}, ${uploadMaxFileBytes / 1048576})}">Up to 10 files</span>
+            <input id="krUploadInput" type="file" multiple class="visually-hidden">
+        </label>
+        <ul class="kr-upload-list" aria-live="polite"></ul>
+        <div class="kr-upload-progress" hidden><div class="kr-upload-bar"></div></div>
+        <p class="kr-upload-error" role="alert" hidden></p>
+        <footer class="kr-dialog-foot">
+            <button type="button" class="kr-btn" data-kr-upload-close th:text="#{common.cancel}">Cancel</button>
+            <button type="button" class="kr-btn accent" data-kr-upload-submit disabled th:text="#{page.show.upload.submit}">Upload</button>
+        </footer>
+    </form>
+</dialog>
+
+<div th:replace="~{page/comments :: comments}"></div>
+</div>
 <th:block th:replace="~{fragments/space-context :: oob}"></th:block>
 </body>
 </html>
