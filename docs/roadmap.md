@@ -2073,7 +2073,7 @@ Index.
 
 ## 11. Version 1.3 (Entwurf)
 
-Stand: 20. November 2026. Noch nicht entschieden; die Liste hält fest, was
+Stand: 13. Dezember 2026. Noch nicht entschieden; die Liste hält fest, was
 sich aus den Grenzen der 1.2-Einträge und aus R67 als Kandidaten ergibt.
 Nummern werden erst bei der Entscheidung vergeben, Reihenfolge nach
 vorläufiger Gewichtung.
@@ -2092,9 +2092,37 @@ vorläufiger Gewichtung.
   RP-initiated Logout und Profilabgleich bei jeder Anmeldung (R64);
   Ausdünnen von Versionen, da Autosave die Versionstabelle schneller
   füllt (R62).
+- **Abhängigkeiten aktualisieren:** die in R70 zurückgestellten
+  Major-Sprünge htmx-spring-boot 5.1.0 → 6.0.1 (#298) und htmx.org
+  2.0.10 → 4.0.2 (#328, ersetzt #306) gemeinsam umsetzen, mit eigenem
+  Browsertest für Navigation, Formulare, Editor und Live-Sitzung. Offene
+  Patch-Updates (Stand 13. Dezember 2026): Bouncy Castle 1.86 → 1.87
+  (#327, #330) und Playwright 1.65.0 → 1.65.2 (#329); diese können vorab
+  auf `master` gehen. Dependabot überwacht bisher nur Maven: Das
+  Editor-Lockfile in `frontend/` (Tiptap 3.31.3 → 3.35.2, y-tiptap
+  3.2.0 → 3.3.2) und die gepinnten GitHub Actions sollen als weitere
+  Ökosysteme in `.github/dependabot.yml` aufgenommen werden.
 - **Seitenverknüpfung:** interne Links mit Vervollständigung im Editor,
   Rückverweise („welche Seiten verweisen hierher"), Umbenennen ohne tote
   Links, Papierkorb je Space mit Frist.
+- **Diagramme mit draw.io:** Diagramme als Anhang `.drawio.svg` mit
+  eingebettetem Modell speichern, so dass sie bearbeitbar bleiben und
+  Anzeige, PDF-Export, Versionen und Rechte wie bei Anhängen funktionieren.
+  Bearbeitung im draw.io-Editor in einem Dialog; die Editor-Adresse ist
+  konfigurierbar, damit ein selbst betriebener Server statt
+  embed.diagrams.net verwendet werden kann (keine Inhalte an fremde
+  Dienste). Anzeige nur als `<img>`, nie als eingebettetes SVG. Als
+  kleinere Ergänzung Mermaid-Diagramme als Textblock, die auch
+  KI-Assistenten über MCP schreiben können.
+- **Seitenansicht überarbeiten:** Aufbau näher an gewohnten Wikis wie
+  Confluence. Kopf, Aktionen und Inhalt in einer gemeinsamen Spalte;
+  Autor und letzte Änderung direkt unter dem Titel statt am Seitenende;
+  deutlichere Abstufung der Überschriften; Unterseiten am Seitenende und
+  optionales Inhaltsverzeichnis; Anhänge einklappbar statt als Block
+  zwischen Inhalt und Kommentaren. Grundlage ist ein Klick-Entwurf mit
+  zwei Varianten (13. Dezember 2026). Der Button „Teilen“ in
+  `page/show.html` hat bisher keine Funktion und wird unabhängig davon
+  vorab behoben.
 - **Nur bei Bedarf:** Stammformen, Synonyme und CJK-Zerlegung in der
   Suche sowie stabile Blätterung im Rückfall (R68); mehrere OIDC-Anbieter
   je Installation (R64); Lastmessung mit vielen Sockets je Seite (R63).
