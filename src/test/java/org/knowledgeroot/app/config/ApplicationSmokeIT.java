@@ -440,6 +440,7 @@ class ApplicationSmokeIT {
             page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/product-version-compare.png")).setFullPage(true));
             browserSidebarPagination(page, server, jdbc);
             browserHtmxNavigation(page, server, jdbc);
+            browserImport(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -648,6 +649,24 @@ class ApplicationSmokeIT {
                 page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Starred").setExact(true)).click());
         page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Star").setExact(true)).waitFor();
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM user_page_star WHERE page_id=?", Integer.class, child));
+    }
+
+    /** R67: the import page sends the chosen file as raw body and shows the result with a link to the new page. */
+    private void browserImport(Page page, TestServer server, JdbcTemplate jdbc) {
+        int parent = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser history parent'", Integer.class);
+        page.navigate(uri(server, "/ui/page/" + parent).toString());
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("More").setExact(true)).click();
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Import below this page").setExact(true)).click();
+        page.waitForURL("**/ui/import?parent=" + parent);
+        page.locator("#import-file").setInputFiles(new FilePayload("browser-import.md", "text/markdown",
+                "# Browser import\n\nImported *text* from a file\n".getBytes(StandardCharsets.UTF_8)));
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Import").setExact(true)).click();
+        page.locator(".alert-success").waitFor();
+        assertTrue(page.locator(".alert-success").innerText().contains("Imported 1 pages and 0 attachments."));
+        int imported = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser import' AND parent=?", Integer.class, parent);
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Open the imported page")).click();
+        page.waitForURL("**/ui/page/" + imported);
+        page.waitForFunction("() => document.querySelector('#content').innerText.includes('from a file')");
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

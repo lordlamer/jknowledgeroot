@@ -51,4 +51,11 @@ public interface PageDao {
      * @return List of pages ordered from root to current page
      */
     List<Page> getPageHierarchy(PageId pageId);
+
+    /**
+     * Every page of a space the viewer may read (id, raw parent, name), ordered by id, at most {@code limit}
+     * rows: the input of the space and tree export (R67). A page whose parent is not readable keeps that parent
+     * id; the caller decides whether such a page is reachable.
+     */
+    List<Page> listReadablePagesOfSpace(int spaceId, Integer viewer, int limit);
 }

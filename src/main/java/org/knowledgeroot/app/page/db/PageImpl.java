@@ -51,6 +51,20 @@ public class PageImpl implements PageDao {
                 """).params(params).query(Integer.class).list());
     }
 
+    @Override
+    public List<Page> listReadablePagesOfSpace(int spaceId, Integer viewer, int limit) {
+        org.knowledgeroot.app.util.RequestValidation.require(limit > 0);
+        Map<String, Object> params = new HashMap<>();
+        params.put("viewer", viewer);
+        params.put("space", spaceId);
+        params.put("limit", limit);
+        return jdbcClient.sql(ReadablePagesSql.CTE + """
+                SELECT id, parent, name FROM page
+                WHERE space_id = :space AND id IN (SELECT id FROM readable_pages) ORDER BY id LIMIT :limit
+                """).params(params).query((rs, row) -> Page.builder().pageId(new PageId(rs.getInt("id")))
+                .parent(rs.getInt("parent")).name(rs.getString("name")).spaceId(spaceId).build()).list();
+    }
+
     private List<Page> navigationPages(String condition, Map<String, Object> arguments, Integer viewer) {
         Map<String, Object> params = new HashMap<>(arguments);
         params.put("viewer", viewer);
