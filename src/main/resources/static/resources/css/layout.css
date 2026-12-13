@@ -948,10 +948,8 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
     font-size: 12.5px;
 }
 
-/* Page view: one centred column; content with a rail beside it (outline, attachments, labels, page info). */
+/* Page view: the full width of the content area; content with a rail beside it (outline, attachments, labels, page info). */
 .kr-page-view {
-    max-width: 1060px;
-    margin: 0 auto;
     padding: 0 0 48px;
 }
 .kr-page-view .kr-page-header {
@@ -979,17 +977,16 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
 .kr-page-body > .kr-content {
     flex: 999 1 480px;
     min-width: 0;
-    max-width: 720px;
     padding-top: 14px;
 }
+/* Sticky without its own scroll box: no scrollbars inside the rail. */
 .kr-page-rail {
-    flex: 1 1 200px;
-    max-width: 260px;
+    flex: 0 1 260px;
+    min-width: 0;
     position: sticky;
     top: 16px;
-    max-height: calc(100vh - var(--kr-header-h) - 32px);
-    overflow-y: auto;
-    padding: 24px 2px 8px;
+    padding: 24px 0 8px;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: 26px;
@@ -1025,7 +1022,7 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
 .kr-page-info strong { font-weight: 500; color: var(--kr-text); }
 .kr-page-info a, .kr-attach-link { color: var(--kr-text-2); }
 .kr-page-rail .kr-page-labels { margin: 0; }
-.kr-page-children { margin: 36px 28px 0; max-width: 720px; }
+.kr-page-children { margin: 36px 28px 0; }
 .kr-page-children h2, .kr-page-view .kr-comments > h3 {
     font-size: 15px;
     font-weight: 600;
@@ -1059,7 +1056,7 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
 .kr-page-children a .bi { color: var(--kr-text-3); }
 .kr-page-children a:hover { border-color: var(--kr-text-3); background: var(--kr-surface-2); }
 .kr-page-children-more { margin: 10px 0 0; font-size: 12.5px; color: var(--kr-text-3); }
-.kr-page-view .kr-comments { margin: 36px 28px 0; max-width: 720px; padding-top: 18px; border-top: 1px solid var(--kr-border); }
+.kr-page-view .kr-comments { margin: 36px 28px 0; padding-top: 18px; border-top: 1px solid var(--kr-border); }
 
 /* Attachments in the rail */
 .kr-attach-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1067,13 +1064,12 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
     display: flex;
     align-items: baseline;
     gap: 6px;
-    padding: 4px 30px 4px 6px;
-    margin: 0 -6px;
+    padding: 4px 28px 4px 0;
     border-radius: 6px;
     text-decoration: none;
     min-width: 0;
 }
-.kr-attach-link:hover { background: var(--kr-surface-2); color: var(--kr-text); }
+.kr-attach-link:hover { color: var(--kr-text); text-decoration: underline; }
 .kr-attach-link .kr-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .kr-attach-link .kr-s { color: var(--kr-text-3); font-size: 11.5px; flex-shrink: 0; }
 .dropdown-header { padding: 6px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--kr-text-3); }
@@ -2345,7 +2341,7 @@ body.kr-dark .kr-upload-error { background: #3a1e1e; color: #fca5a5; }
 }
 /* Once the rail no longer fits beside the content it follows it at full width and scrolls with the page. */
 @media (max-width: 1060px) {
-    .kr-page-rail { position: static; max-height: none; max-width: none; overflow: visible; padding-top: 8px; }
+    .kr-page-rail { position: static; flex-basis: 100%; padding-top: 8px; }
 }
 
 /* Notifications (R66): bell with unread badge, watch buttons, the history list */
