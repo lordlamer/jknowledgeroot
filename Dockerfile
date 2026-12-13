@@ -3,9 +3,11 @@ FROM eclipse-temurin:25.0.4.1_1-jre-noble@sha256:ce8543ddd3070ccbeaac2106a74c938
 # Ubuntu glibc 2.39-0ubuntu8.9 and openssl 3.0.13-0ubuntu3.16 fixes; the earlier
 # archive download and targeted package upgrades are therefore no longer needed.
 # Ubuntu CVE-2026-109518 (HIGH, apt 2.8.3): no Temurin build carries apt 2.8.4ubuntu0.1 yet.
-# Remove this layer once a verified Temurin digest includes that version.
+# Ubuntu CVE-2026-136270 (HIGH, glibc 2.39-0ubuntu8.9): the pinned Temurin digest still ships it; fixed in 2.39-0ubuntu8.13.
+# Remove this layer once a verified Temurin digest includes those versions.
 RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade \
         apt=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 \
+        libc-bin=2.39-0ubuntu8.13 libc6=2.39-0ubuntu8.13 locales=2.39-0ubuntu8.13 \
     && rm -rf /var/lib/apt/lists/*
 RUN java -version
 # Pages and attachments are rendered in the browser; the server does not render fonts.
