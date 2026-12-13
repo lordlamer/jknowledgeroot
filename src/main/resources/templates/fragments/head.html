@@ -26,6 +26,10 @@
         };
     </script>
     <script type="text/javascript" th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
+    <script>
+        // htmx 4 swaps 4xx/5xx responses by default; Knowledgeroot shows its own request error instead.
+        htmx.config.noSwap = [204, 304, '4xx', '5xx'];
+    </script>
 
     <link th:rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"/>
     <script type="text/javascript" th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
@@ -54,14 +58,24 @@
     <script type="text/javascript">
         var SIDEBAR_STATE_KEY = 'kr.sidebar.expanded';
 
+        // htmx 4 keeps the request details in event.detail.ctx; the swap target keeps its id after an outerHTML swap.
+        function swapTarget(event) {
+            return event.detail?.ctx?.target || null;
+        }
+
+        function requestScope(event) {
+            const source = event.detail.ctx?.sourceElement || event.target;
+            return (source instanceof Element ? source.closest('form') : null) || document.getElementById('content');
+        }
+
         function showRequestError(event) {
-            const scope = event.detail.elt?.closest('form') || document.getElementById('content');
+            const scope = requestScope(event);
             if (!scope) return;
             scope.querySelector('.kr-request-error')?.remove();
             const alert = document.createElement('div');
             alert.className = 'kr-request-error';
             alert.setAttribute('role', 'alert');
-            const status = event.detail.xhr?.status;
+            const status = event.detail.ctx?.response?.status;
             const known = [400, 403, 404, 409, 413, 428, 503].includes(status);
             const icon = document.createElement('i');
             icon.className = 'bi bi-exclamation-triangle-fill';
@@ -77,19 +91,21 @@
             alert.append(icon, text, close);
             scope.prepend(alert);
         }
-        document.addEventListener('htmx:responseError', showRequestError);
-        document.addEventListener('htmx:sendError', showRequestError);
-        document.addEventListener('htmx:beforeRequest', function (event) {
-            const scope = event.detail.elt?.closest('form') || document.getElementById('content');
-            scope?.querySelector('.kr-request-error')?.remove();
+        document.addEventListener('htmx:response:error', showRequestError);
+        // Network failures and timeouts carry a request context without a response.
+        document.addEventListener('htmx:error', function (event) {
+            if (event.detail.ctx && !event.detail.ctx.response) showRequestError(event);
         });
-        document.addEventListener('htmx:configRequest', function (event) {
+        document.addEventListener('htmx:before:request', function (event) {
+            requestScope(event)?.querySelector('.kr-request-error')?.remove();
+        });
+        document.addEventListener('htmx:config:request', function (event) {
             var tokenMeta = document.querySelector('meta[name="_csrf"]');
             var headerMeta = document.querySelector('meta[name="_csrf_header"]');
             if (!tokenMeta || !headerMeta) {
                 return;
             }
-            event.detail.headers[headerMeta.content] = tokenMeta.content;
+            event.detail.ctx.request.headers[headerMeta.content] = tokenMeta.content;
         });
 
         var restoringSidebar = false;
@@ -177,34 +193,34 @@
         }
 
         document.addEventListener('DOMContentLoaded', markActiveSidebarPage);
-        document.addEventListener('htmx:beforeRequest', function (event) {
-            if (!event.detail || !event.detail.target) {
+        document.addEventListener('htmx:before:request', function (event) {
+            if (!swapTarget(event)) {
                 return;
             }
-            if (event.detail.target.id === 'sidebar' || event.detail.target.id === 'sidebar-tree') {
+            if (swapTarget(event).id === 'sidebar' || swapTarget(event).id === 'sidebar-tree') {
                 persistSidebarTreeState();
             }
         });
 
-        document.addEventListener('htmx:afterSwap', function (event) {
-            if (!event.detail || !event.detail.target) {
+        document.addEventListener('htmx:after:swap', function (event) {
+            if (!swapTarget(event)) {
                 return;
             }
-            if (event.detail.target.id === 'sidebar' || event.detail.target.id === 'sidebar-tree') {
+            if (swapTarget(event).id === 'sidebar' || swapTarget(event).id === 'sidebar-tree') {
                 restoreSidebarTreeState();
                 return;
             }
 
-            if (event.detail.target.id === 'content') {
+            if (swapTarget(event).id === 'content') {
                 markActiveSidebarPage();
             }
 
-            if (/^nav-(page|chunk|more)-/.test(event.detail.target.id)) {
+            if (/^nav-(page|chunk|more)-/.test(swapTarget(event).id)) {
                 persistSidebarTreeState();
                 markActiveSidebarPage();
             }
         });
-        document.addEventListener('htmx:pushedIntoHistory', markActiveSidebarPage);
+        document.addEventListener('htmx:after:history:push', markActiveSidebarPage);
         window.addEventListener('pagehide', persistSidebarTreeState);
 
         // Theme toggle
@@ -270,8 +286,8 @@
                         closeMobileSidebar(); sbBtn.focus();
                     }
                 });
-                document.addEventListener('htmx:afterSwap', function (event) {
-                    if (event.detail.target.id === 'content') closeMobileSidebar();
+                document.addEventListener('htmx:after:swap', function (event) {
+                    if (swapTarget(event)?.id === 'content') closeMobileSidebar();
                 });
             }
 
@@ -292,8 +308,8 @@
                         }
                     });
                 });
-                document.addEventListener('htmx:afterSwap', function (event) {
-                    if (treeFilter.value && (event.detail.target.id === 'sidebar-tree' || /^nav-/.test(event.detail.target.id))) {
+                document.addEventListener('htmx:after:swap', function (event) {
+                    if (treeFilter.value && (swapTarget(event)?.id === 'sidebar-tree' || /^nav-/.test(swapTarget(event)?.id || ''))) {
                         treeFilter.dispatchEvent(new Event('input'));
                     }
                 });
@@ -315,12 +331,12 @@
         });
 
         // Track whether the starred section is empty so the Starred tab can show an empty state.
-        document.addEventListener('htmx:afterSwap', function (event) {
-            if (!event.detail || !event.detail.target) return;
-            if (event.detail.target.id !== 'sidebar-starred') return;
+        document.addEventListener('htmx:after:swap', function (event) {
+            if (!swapTarget(event)) return;
+            if (swapTarget(event).id !== 'sidebar-starred') return;
             var sb = document.getElementById('sidebar');
             if (!sb) return;
-            var empty = (event.detail.target.textContent || '').trim() === '';
+            var empty = (swapTarget(event).textContent || '').trim() === '';
             sb.setAttribute('data-starred-empty', empty ? '1' : '0');
         });
 

@@ -6,7 +6,7 @@
         <th:block th:insert="~{fragments/sidebar-node :: node(${page})}"></th:block>
     </th:block>
     <li th:if="${hasNext}" class="sidebar-more-pages" th:id="'nav-more-' + ${parentId}">
-        <button type="button" class="btn btn-sm btn-link" hx-swap="outerHTML" hx-disabled-elt="this"
+        <button type="button" class="btn btn-sm btn-link" hx-swap="outerHTML" hx-disable="this"
                 th:attr="hx-get=@{/ui/sidebar(parent=${parentId},after=${nextAfter})}, hx-target='#nav-more-' + ${parentId}">
             <th:block th:text="#{sidebar.load-more}">Load more pages</th:block>
         </button>

@@ -439,6 +439,7 @@ class ApplicationSmokeIT {
             assertTrue(page.locator("#content ins, #content del").count() > 0);
             page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/product-version-compare.png")).setFullPage(true));
             browserSidebarPagination(page, server, jdbc);
+            browserHtmxNavigation(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -614,6 +615,39 @@ class ApplicationSmokeIT {
         page.waitForSelector("#nav-page-" + children.getFirst() + " > .sidebar-node-row > [aria-expanded=false]");
         assertEquals(55, page.locator(childNodes).count());
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/sidebar-pagination.png")).setFullPage(true));
+    }
+
+    /** htmx 4: pushed URLs, the back button (htmx reloads the page instead of a cached copy) and HX-Trigger after the swap. */
+    private void browserHtmxNavigation(Page page, TestServer server, JdbcTemplate jdbc) {
+        jdbc.update("INSERT INTO page (name,content,active,create_date,change_date) VALUES ('Browser history parent','<p>parent page body</p>',TRUE,NOW(),NOW())");
+        int parent = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser history parent'", Integer.class);
+        jdbc.update("INSERT INTO page (parent,name,content,active,create_date,change_date) VALUES (?,'Browser history child','<p>child page body</p>',TRUE,NOW(),NOW())", parent);
+        int child = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser history child'", Integer.class);
+        page.navigate(uri(server, "/ui/page/" + parent).toString());
+        page.waitForSelector("#sidebar-tree .sidebar-node");
+        page.locator(".kr-page-children a").first().click();
+        page.waitForURL("**/ui/page/" + child);
+        page.waitForFunction("() => document.querySelector('#content').innerText.includes('child page body')");
+        page.goBack();
+        page.waitForURL("**/ui/page/" + parent);
+        page.waitForFunction("() => document.querySelector('#content').innerText.includes('parent page body')");
+        // The restored page is the whole layout exactly once, not a fragment and not nested.
+        assertEquals(1, page.locator("#content").count());
+        assertEquals(1, page.locator("#sidebar").count());
+        page.waitForSelector("#sidebar-tree .sidebar-node");
+        page.goForward();
+        page.waitForURL("**/ui/page/" + child);
+        page.waitForFunction("() => document.querySelector('#content').innerText.includes('child page body')");
+        assertEquals(1, page.locator("#content").count());
+        // HX-Trigger now fires after the star button was swapped out; the starred list must still reload.
+        page.waitForResponse(response -> response.url().endsWith("/ui/sidebar/starred"), () ->
+                page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Star").setExact(true)).click());
+        page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Starred").setExact(true)).waitFor();
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM user_page_star WHERE page_id=?", Integer.class, child));
+        page.waitForResponse(response -> response.url().endsWith("/ui/sidebar/starred"), () ->
+                page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Starred").setExact(true)).click());
+        page.locator("#content").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Star").setExact(true)).waitFor();
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM user_page_star WHERE page_id=?", Integer.class, child));
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

@@ -75,6 +75,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () { enhanceAll(document); });
-    // htmx swaps the page content; new selects arrive with htmx:load.
-    document.addEventListener('htmx:load', function (event) { enhanceAll(event.target); });
+    // htmx swaps the page content; new selects arrive with htmx:after:process.
+    document.addEventListener('htmx:after:process', function (event) { enhanceAll(event.target); });
 })();
