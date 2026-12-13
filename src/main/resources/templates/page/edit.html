@@ -87,7 +87,7 @@
                         <a th:if="${permissionSource != null}" th:href="@{'/ui/page/' + ${permissionSource} + '/edit'}" th:text="#{page.edit.permissions.edit-source}">Edit permission source</a>
                         <button type="button" class="btn btn-secondary"
                                 th:hx-post="'/ui/page/' + ${page.pageId} + '/permission-mode'"
-                                hx-vals='{"inherit":"false"}' hx-params="inherit" hx-target="#content"
+                                hx-vals='{"inherit":"false"}' hx-target="#content"
                                 th:hx-confirm="#{page.edit.permissions.use-own.confirm}" th:text="#{page.edit.permissions.use-own}">
                             Use own permissions
                         </button>
@@ -97,7 +97,7 @@
                         <p th:text="#{page.edit.permissions.own}">This page uses its own permissions.</p>
                         <button type="button" class="btn btn-secondary"
                                 th:hx-post="'/ui/page/' + ${page.pageId} + '/permission-mode'"
-                                hx-vals='{"inherit":"true"}' hx-params="inherit" hx-target="#content"
+                                hx-vals='{"inherit":"true"}' hx-target="#content"
                                 th:hx-confirm="#{page.edit.permissions.inherit.confirm}" th:text="#{page.edit.permissions.inherit}">
                             Inherit permissions from the parent page
                         </button>
@@ -584,19 +584,21 @@
     });
 
     // Wenn Inhalt über HTMX geladen wird
-    document.addEventListener('htmx:afterSwap', function(event) {
+    document.addEventListener('htmx:after:swap', function(event) {
         // Nur initialisieren wenn es sich um den page edit content handelt
-        if (event.detail.target && (event.detail.target.id === 'content' || event.detail.target.closest('#content'))) {
+        const target = event.detail.ctx && event.detail.ctx.target;
+        if (target && (target.id === 'content' || target.closest('#content'))) {
             // Reset initialization flag for new content
             resetPageEditInitialization();
             initializePageEdit();
         }
     });
 
-    // Alternative HTMX Event für den Fall, dass afterSwap nicht ausreicht
-    document.addEventListener('htmx:load', function(event) {
+    // Alternative HTMX Event für den Fall, dass after:swap nicht ausreicht
+    document.addEventListener('htmx:after:process', function(event) {
         // Nur initialisieren wenn es sich um den page edit content handelt
-        if (event.detail.elt && (event.detail.elt.id === 'content' || event.detail.elt.closest('#content'))) {
+        const elt = event.target;
+        if (elt instanceof Element && (elt.id === 'content' || elt.closest('#content'))) {
             // Reset initialization flag for new content
             resetPageEditInitialization();
             initializePageEdit();
@@ -604,40 +606,34 @@
     });
 
     // HTMX event handler to add permission data before form submission
-    document.addEventListener('htmx:configRequest', function(event) {
+    document.addEventListener('htmx:config:request', function(event) {
         // Check if this is the page edit form
-        if (event.detail.elt && event.detail.elt.tagName === 'FORM' && 
-            event.detail.elt.getAttribute('hx-post') && 
-            event.detail.elt.getAttribute('hx-post').includes('/edit')) {
+        const form = event.target;
+        if (form instanceof Element && form.tagName === 'FORM' &&
+            form.getAttribute('hx-post') &&
+            form.getAttribute('hx-post').includes('/edit')) {
 
-// Add permission changes to form data
-            addPermissionChangesToFormData(event.detail.parameters);
+            // Add permission changes to the request body htmx has collected from the form
+            addPermissionChangesToFormData(event.detail.ctx.request.body);
         }
     });
 
-    // Function to add permission changes to HTMX form data
-    function addPermissionChangesToFormData(parameters) {
+    // Function to add permission changes to the HTMX request body (FormData)
+    function addPermissionChangesToFormData(body) {
         // Add permission updates
         Object.keys(permissionChanges.updates).forEach(permId => {
-            parameters['permissionUpdates[' + permId + ']'] = permissionChanges.updates[permId];
+            body.set('permissionUpdates[' + permId + ']', permissionChanges.updates[permId]);
         });
 
         // Add permission deletions
         permissionChanges.deletions.forEach(permId => {
-            if (!parameters['permissionDeletions[]']) {
-                parameters['permissionDeletions[]'] = [];
-            }
-            if (Array.isArray(parameters['permissionDeletions[]'])) {
-                parameters['permissionDeletions[]'].push(permId);
-            } else {
-                parameters['permissionDeletions[]'] = [parameters['permissionDeletions[]'], permId];
-            }
+            body.append('permissionDeletions[]', permId);
         });
 
         // Add permission additions
         permissionChanges.additions.forEach((perm, index) => {
             ['roleType', 'roleId', 'permissionLevel'].forEach(field => {
-                parameters['permissionAdditions[' + index + '][' + field + ']'] = perm[field] || '';
+                body.set('permissionAdditions[' + index + '][' + field + ']', perm[field] || '');
             });
         });
     }

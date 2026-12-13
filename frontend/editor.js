@@ -491,15 +491,17 @@ function autosave(form, textarea, editor) {
   // Remote live changes arrive through the sync plugin; the browser that typed them saves them.
   editor.on('update', ({ transaction }) => { if (!transaction.getMeta(ySyncPluginKey)) changed(); });
   form.addEventListener('input', event => { if (event.target !== textarea && event.target.form === form) changed(); });
-  form.addEventListener('htmx:beforeRequest', event => {
-    if (event.detail.elt !== form) return;
+  form.addEventListener('htmx:before:request', event => {
+    if (event.target !== form) return;
     paused = true;
     clearTimeout(timer);
     timer = null;
     if (inFlight) inFlight.abort();
   });
-  form.addEventListener('htmx:afterRequest', event => {
-    if (event.detail.elt !== form || event.detail.successful || stopped) return;
+  // Runs after every form request, also after network errors; a failed publish resumes autosave.
+  form.addEventListener('htmx:finally:request', event => {
+    const status = event.detail.ctx?.response?.status;
+    if (event.target !== form || (status && status < 400) || stopped) return;
     paused = false;
     if (dirty) changed();
   });
@@ -510,23 +512,32 @@ function autosave(form, textarea, editor) {
   };
 }
 
-// HTMX has already collected form values here: update its parameters as well as the textarea.
-document.addEventListener('htmx:configRequest', event => {
+// HTMX has already collected the form values into its request body here: update it as well as the textarea.
+document.addEventListener('htmx:config:request', event => {
+  const body = event.detail.ctx?.request?.body;
   for (const [textarea, editor] of instances) {
-    if (event.detail.elt === textarea.form) {
+    if (event.target === textarea.form && body) {
       textarea.value = clean(editor.getHTML());
-      event.detail.parameters[textarea.name] = textarea.value;
+      body.set(textarea.name, textarea.value);
       // Tells the server whether the content is the shared live document (R63).
-      event.detail.parameters.live = textarea.knowledgerootLiveEditing ? 'true' : 'false';
+      body.set('live', textarea.knowledgerootLiveEditing ? 'true' : 'false');
     }
   }
 });
 document.addEventListener('submit', event => {
   for (const [textarea, editor] of instances) if (textarea.form === event.target) textarea.value = clean(editor.getHTML());
 }, true);
-document.addEventListener('htmx:beforeCleanupElement', event => {
-  const removed = event.detail.elt;
-  if (!removed || !removed.querySelectorAll) return;
+// htmx 4 only announces the cleanup of elements with hx-* attributes, so editors are torn down before
+// every swap that replaces the content around them (also the plain template form and history restores).
+const REPLACING_SWAPS = new Set(['innerHTML', 'outerHTML', 'outerSync', 'innerMorph', 'outerMorph', 'textContent']);
+document.addEventListener('htmx:before:swap', event => {
+  for (const task of event.detail.tasks || []) {
+    if (!REPLACING_SWAPS.has(task.swapSpec?.style)) continue;
+    const target = typeof task.target === 'string' ? document.querySelector(task.target) : task.target;
+    if (target?.querySelectorAll) teardown(target);
+  }
+});
+function teardown(removed) {
   const fields = removed.matches('textarea[data-rich-editor]') ? [removed] : removed.querySelectorAll('textarea[data-rich-editor]');
   for (const textarea of fields) {
     if (textarea.knowledgerootAutosave) textarea.knowledgerootAutosave.flush();
@@ -540,7 +551,7 @@ document.addEventListener('htmx:beforeCleanupElement', event => {
     delete textarea.knowledgerootLiveEditing;
     delete textarea.knowledgerootMounted;
   }
-});
-document.addEventListener('htmx:load', event => initialize(event.detail.elt));
+}
+document.addEventListener('htmx:after:process', event => initialize(event.target));
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initialize(document));
 else initialize(document);
