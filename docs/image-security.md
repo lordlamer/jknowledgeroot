@@ -257,6 +257,22 @@ Ergebnis des lokalen Scans mit dem gepinnten Trivy: App-Image **105 Pakete,
 keine blockierenden Funde**, Datenbankimage **149 Pakete, keine blockierenden
 Funde**; `dpkg-query` bestätigt `apt 2.8.4ubuntu0.1` in beiden Images.
 
+## glibc-Korrektur in beiden Images (13. Dezember 2026)
+
+Seit dem Trivy-Datenbankstand vom 13. Dezember 2026 blockiert der gehostete
+Scan des App-Images mit CVE-2026-136270 (HIGH) in `libc6`, `libc-bin` und
+`locales 2.39-0ubuntu8.9`, Ubuntu-Korrektur `2.39-0ubuntu8.13`. Der gepinnte
+Temurin- und der gepinnte `mariadb:12.3.3`-Digest enthalten noch `8.9`. Die
+gezielte Update-Schicht aus R60 hebt deshalb zusätzlich `libc6` und `libc-bin`
+(im App-Image auch `locales`; im Datenbankimage ist es nicht installiert) auf
+die gepinnte Version `2.39-0ubuntu8.13`. `release-metadata.mjs` erwartet im
+Datenbankimage entsprechend `2.39-0ubuntu8.13`. Die Pakete entfallen aus der
+Schicht wieder, sobald ein geprüfter Hersteller-Digest die Version enthält.
+
+Ergebnis des lokalen Scans mit dem gepinnten Trivy: App-Image **105 Pakete,
+keine blockierenden Funde**, Datenbankimage **149 Pakete, keine blockierenden
+Funde**; `dpkg-query` bestätigt `2.39-0ubuntu8.13` in beiden Images.
+
 ## Datenbankbewertung und entbehrliche Pakete (R20)
 
 Die [gesonderte Datenbankbewertung](database-findings.md) untersucht die
