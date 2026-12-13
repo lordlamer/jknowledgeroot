@@ -99,6 +99,13 @@ class PageControllerIntegrationTest extends IsolatedApplicationTest {
                 .andExpect(content().string(not(containsString("/ui/page/" + pageId + "/history"))));
         login(editor).perform(get("/ui/page/" + pageId)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("/ui/page/" + pageId + "/history")));
+        // The header star is one button: the sidebar star of the same template file must not come along.
+        var starring = login(reader);
+        starring.perform(post("/ui/page/" + pageId + "/star")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("sidebar-star"))));
+        starring.perform(get("/ui/page/" + pageId).header("HX-Request", "true")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("sidebar-star"))))
+                .andExpect(content().string(containsString("hx-delete=\"/ui/page/" + pageId + "/star\"")));
         jdbc.update("UPDATE page SET content='<h2>Only one</h2>' WHERE id=?", pageId);
         login(reader).perform(get("/ui/page/" + pageId))
                 .andExpect(content().string(not(containsString("kr-page-toc"))));
