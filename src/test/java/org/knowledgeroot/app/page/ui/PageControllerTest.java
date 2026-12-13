@@ -72,7 +72,8 @@ class PageControllerTest {
                 mock(org.knowledgeroot.app.page.domain.PageEditingService.class),
                 mock(org.knowledgeroot.app.file.domain.FileDao.class), mock(org.knowledgeroot.app.file.domain.UploadPolicy.class),
                 mock(org.knowledgeroot.app.page.template.PageTemplateService.class),
-                mock(org.knowledgeroot.app.notification.NotificationService.class));
+                mock(org.knowledgeroot.app.notification.NotificationService.class),
+                mock(PageLinkRenderer.class), mock(org.knowledgeroot.app.page.db.PageLinkIndex.class));
     }
 
     @Test

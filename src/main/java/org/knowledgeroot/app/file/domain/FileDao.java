@@ -18,4 +18,10 @@ public interface FileDao {
     void deleteAllFiles();
 
     InputStream loadFile(Integer fileId);
+
+    /** Storage keys of all attachments of the pages, deleted ones included (trash purge). */
+    java.util.Set<String> storageKeysOfPages(java.util.Collection<Integer> pageIds);
+
+    /** Removes stored objects no attachment row refers to any more; shared content stays (trash purge). */
+    void deleteUnreferencedObjects(java.util.Collection<String> keys);
 }

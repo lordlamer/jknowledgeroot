@@ -62,6 +62,47 @@ Migration `1.0.12-page-moves` ergänzt eine Sperrtabelle mit einer Zeile. Die
 der Historie verschiebt die Seite nicht zurück; der alte Elternverweis bleibt
 im Snapshot erhalten.
 
+## Seiten verlinken, Rückverweise und Papierkorb
+
+**Seiten verlinken:** Im Editor öffnet `[[` eine Liste passender Seiten (Titel,
+die mit dem Getippten beginnen, zuerst; nur Seiten, die man lesen darf, aus allen
+Spaces mit Space und Pfad). Pfeiltasten wählen, Enter oder Tab fügt einen Link
+mit dem Seitentitel ein, Escape schließt die Liste. Der Button „Seite verlinken"
+sucht ebenso; der Link-Button nimmt eine Adresse oder schlägt Seiten vor, sobald
+man statt einer Adresse einen Titel tippt. Ohne markierten Text wird der
+Seitentitel als Linktext eingefügt, mit Markierung wird sie zum Link. Links
+zeigen auf die Seiten-ID (`/ui/page/{id}`) und bleiben beim Umbenennen und
+Verschieben gültig.
+
+**Umbenennen:** Ist der Text eines Links ein früherer Titel der Zielseite, zeigt
+die Seitenansicht den aktuellen Titel; eigene Linktexte bleiben, der gespeicherte
+Inhalt wird nicht geändert. Titel von Seiten, die der Betrachter nicht lesen darf,
+werden nie gezeigt. Links auf Seiten, die es nicht mehr gibt oder die im
+Papierkorb liegen, sind durchgestrichen.
+
+**Verlinkt von:** Die rechte Spalte der Seitenansicht nennt die Seiten, die auf
+die Seite verlinken (höchstens 50, nur lesbare). Grundlage ist ein Linkindex, den
+jedes Speichern, Veröffentlichen, Wiederherstellen, Verschieben und Importieren
+pflegt; ein Nachlauf jede Minute indexiert Seiten, die vor dem Update bestanden
+oder anders geschrieben wurden. Absolute Links zählen mit, wenn sie auf die
+öffentliche Adresse (`KR_PUBLIC_URL`) zeigen.
+
+**Papierkorb:** Löschen nimmt eine Seite mit allen Unterseiten in den Papierkorb
+ihres Space; dazu braucht man das Bearbeitungsrecht an jeder davon. Der
+Papierkorb (Space-Übersicht → „Papierkorb") zeigt je Löschung die oberste Seite,
+wer sie wann gelöscht hat, wie viele Unterseiten dazugehören und wann sie
+endgültig gelöscht wird. Wiederherstellen (als Ganzes an den alten Ort) dürfen
+Space-Administratoren, wer gelöscht hat und wer die Seite bearbeiten durfte:
+bei geerbten Rechten, wer an ihrem Ort Seiten anlegen darf, bei eigenen Rechten,
+wer darin das Bearbeitungsrecht hatte. Andere sehen den Eintrag nicht. Nach
+`KR_TRASH_RETENTION` (Standard 30 Tage) entfernt ein stündlicher Lauf die
+Seiten endgültig, mit Verlauf, Rechten, Labels, Kommentaren und Anhängen; die
+gespeicherte Datei eines Anhangs verschwindet, sobald kein anderer Anhang sie
+nutzt. Space-Administratoren können einen Eintrag auch sofort endgültig löschen.
+Seiten, die vor diesem Update gelöscht wurden, liegen ab dem Update im
+Papierkorb; ihre Frist beginnt mit dem Update. Administratoren können einzelne
+Seiten weiter über den Verlauf wiederherstellen (Admin → Deleted pages).
+
 ## Versionen vergleichen
 
 **History → Compare with current** vergleicht einen gespeicherten Stand mit der

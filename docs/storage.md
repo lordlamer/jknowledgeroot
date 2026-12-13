@@ -40,6 +40,7 @@ aber keine Betriebsempfehlung.
 | `KR_TRANSFER_MAX_PAGES` | `5000` | Höchstens so viele Seiten je Export oder Import (R67) |
 | `KR_TRANSFER_MAX_IMPORT_SIZE` | `500MB` | Größe einer Importdatei; sie kommt als Request-Body, nicht als Multipart, die Upload-Grenzen oben gelten dafür nicht |
 | `KR_TRANSFER_MAX_ENTRIES` | `20000` | Höchstens so viele Einträge in einem Import-Archiv |
+| `KR_TRASH_RETENTION` | `30d` | So lange bleiben gelöschte Seiten im Papierkorb, danach werden sie mit Anhängen endgültig gelöscht; `0` löscht nie automatisch |
 
 Die Einzeldateigrenze muss positiv und wegen der bestehenden Größen-Spalte
 höchstens 2.147.483.647 Bytes sein. Die Requestgrenze muss mindestens so groß sein;

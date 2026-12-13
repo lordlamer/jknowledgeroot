@@ -446,8 +446,9 @@ public class McpTools {
     }
 
     @McpTool(name = "delete_page", generateOutputSchema = false,
-            description = "Moves a page to the deleted pages (its sub-pages stay). Pass the revision from get_page. "
-                    + "restore_page brings it back.",
+            description = "Moves a page with all its sub-pages to the trash of its space, where users can restore it until "
+                    + "it is removed for good (30 days by default). Pass the revision from get_page. Needs the edit permission on every "
+                    + "sub-page. restore_page brings back the page itself for administrators.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false, openWorldHint = false))
     public String deletePage(
             @McpToolParam(description = "Page id", required = true) int id,

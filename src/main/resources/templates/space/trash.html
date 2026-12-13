@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{knowledgeroot :: layout(~{::title}, ~{::body})}">
+<head>
+    <title th:text="#{space.trash.title}">Knowledgeroot Trash</title>
+</head>
+<body>
+<nav th:aria-label="#{common.breadcrumb}">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/spaces" hx-get="/spaces" hx-target="#content" hx-push-url="true" th:text="#{common.spaces}">Spaces</a></li>
+        <li class="breadcrumb-item"><a th:href="@{'/spaces/' + ${space.id}}" th:attr="hx-get='/spaces/' + ${space.id}"
+                                       hx-target="#content" hx-push-url="true" th:text="${space.name}">Space</a></li>
+        <li class="breadcrumb-item active" aria-current="page" th:text="#{space.trash.heading}">Trash</li>
+    </ol>
+</nav>
+
+<header class="kr-page-header">
+    <div class="kr-page-title-wrap">
+        <h1 class="kr-page-title" th:text="#{space.trash.heading}">Trash</h1>
+        <p class="kr-page-subtitle" style="margin:0" th:text="#{space.trash.intro}">Deleted pages with their sub-pages. They are
+            removed for good after the date shown; until then they can be restored where they were.</p>
+    </div>
+</header>
+
+<div class="kr-editor-pane">
+    <p th:if="${#lists.isEmpty(items)}" th:text="#{space.trash.empty}">The trash is empty.</p>
+    <ul class="kr-trash-list" th:unless="${#lists.isEmpty(items)}">
+        <li class="kr-trash-item" th:each="item : ${items}">
+            <div class="kr-trash-text">
+                <strong th:text="${item.entry.name}">Page</strong>
+                <span class="kr-trash-meta" th:text="#{space.trash.deleted(${#temporals.format(item.entry.deletedAt, #messages.msg('format.datetime'))}, ${item.entry.deletedByLogin ?: #messages.msg('page.show.guest')})}">Deleted … by …</span>
+                <span class="kr-trash-meta" th:if="${item.entry.pages > 1}" th:text="#{space.trash.with-sub-pages(${item.entry.pages - 1})}">with 2 sub-pages</span>
+                <span class="kr-trash-meta" th:if="${item.purgeAt != null}" th:text="#{space.trash.purge-at(${#temporals.format(item.purgeAt, #messages.msg('format.date'))})}">Removed for good on …</span>
+            </div>
+            <div class="kr-trash-actions">
+                <button type="button" class="kr-btn" th:attr="hx-post='/spaces/' + ${space.id} + '/trash/' + ${item.entry.pageId} + '/restore'"
+                        hx-target="#content" hx-push-url="true" th:text="#{space.trash.restore}">Restore</button>
+                <button th:if="${item.canPurge}" type="button" class="kr-btn danger"
+                        th:attr="hx-delete='/spaces/' + ${space.id} + '/trash/' + ${item.entry.pageId}"
+                        hx-target="#content" th:hx-confirm="#{space.trash.purge.confirm(${item.entry.name})}"
+                        th:text="#{space.trash.purge}">Delete for good</button>
+            </div>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

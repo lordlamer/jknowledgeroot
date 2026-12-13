@@ -441,6 +441,7 @@ class ApplicationSmokeIT {
             browserSidebarPagination(page, server, jdbc);
             browserHtmxNavigation(page, server, jdbc);
             browserImport(page, server, jdbc);
+            browserPageLinks(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -667,6 +668,30 @@ class ApplicationSmokeIT {
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Open the imported page")).click();
         page.waitForURL("**/ui/page/" + imported);
         page.waitForFunction("() => document.querySelector('#content').innerText.includes('from a file')");
+    }
+
+    /** Page linking: "[[" suggestions and the "Link page" button in the editor, then "Linked from" on the target. */
+    private void browserPageLinks(Page page, TestServer server, JdbcTemplate jdbc) {
+        int source = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser import'", Integer.class);
+        int parent = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser history parent'", Integer.class);
+        int child = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser history child'", Integer.class);
+        page.navigate(uri(server, "/ui/page/" + source + "/edit").toString());
+        page.waitForSelector(".tiptap");
+        page.locator(".tiptap").click();
+        page.keyboard().press("Control+End");
+        page.keyboard().type(" see [[Browser history par");
+        page.locator(".kr-page-picker-inline li[role=option]", new Page.LocatorOptions().setHasText("Browser history parent")).waitFor();
+        page.keyboard().press("Enter");
+        page.waitForFunction("id => document.querySelector('.tiptap').innerHTML.includes('href=\"/ui/page/' + id + '\"')", parent);
+        assertFalse(page.locator(".tiptap").innerText().contains("[["), "the typed trigger is replaced by the link");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Link page").setExact(true)).click();
+        page.locator(".kr-link-dialog-input").fill("Browser history chi");
+        page.locator(".kr-link-dialog li[role=option]", new Page.LocatorOptions().setHasText("Browser history child")).click();
+        page.waitForFunction("id => document.querySelector('.tiptap').innerHTML.includes('href=\"/ui/page/' + id + '\"')", child);
+        page.locator("#content form button[type=submit]").first().click();
+        page.waitForSelector("#content a[hx-get$='/edit']");
+        page.navigate(uri(server, "/ui/page/" + parent).toString());
+        assertThat(page.locator(".kr-backlinks")).containsText("Browser import");
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

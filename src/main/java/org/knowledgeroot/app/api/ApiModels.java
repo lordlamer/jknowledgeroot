@@ -57,6 +57,9 @@ public final class ApiModels {
     /** Space of a page as seen in page details and search hits. */
     public record SpaceRef(int id, String key, String name) {}
 
+    /** A page offered by the link suggestions of the editor. */
+    public record PageSuggestion(int id, String name, List<String> path, SpaceRef space) {}
+
     public record PageRef(int id, String name) {
         static PageRef of(Page page) { return new PageRef(page.getPageId().value(), page.getName()); }
     }

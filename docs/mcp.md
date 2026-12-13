@@ -83,7 +83,7 @@ Schreibend (Scope `mcp:write`):
 | `set_labels(id, revision, labels)` | Labels ersetzen |
 | `add_comment(page, text)`, `delete_comment(page, comment_id)` | Kommentare im Namen des Benutzers |
 | `star_page(id, starred?)` | Favorit setzen oder entfernen |
-| `delete_page(id, revision)`, `restore_page(id, revision, history_id?)` | In den Papierkorb; zurück holen Administratoren wie unter Admin → Deleted pages, Bearbeiter stellen frühere Versionen her |
+| `delete_page(id, revision)`, `restore_page(id, revision, history_id?)` | Mit allen Unterseiten in den Papierkorb des Space (Wiederherstellen dort, endgültig nach `KR_TRASH_RETENTION`); `restore_page` holt für Administratoren die Seite selbst zurück, Bearbeiter stellen frühere Versionen her |
 | `move_page(id, parent, revision, space?)` | Verschieben unter eine Seite oder auf die oberste Ebene eines Space |
 | `upload_attachment(page, name, text?, base64?, type?)` | Anhang anlegen: Text als UTF-8 oder Binärdaten als Base64, Medientyp optional (sonst aus der Endung); dieselben Größen- und Namensprüfungen wie im Browser (R65) |
 | `delete_attachment(id)` | Anhang entfernen |

@@ -57,6 +57,8 @@ public class PageController {
     private final UploadPolicy uploadPolicy;
     private final org.knowledgeroot.app.page.template.PageTemplateService pageTemplates;
     private final org.knowledgeroot.app.notification.NotificationService pageNotifications;
+    private final PageLinkRenderer linkRenderer;
+    private final org.knowledgeroot.app.page.db.PageLinkIndex pageLinks;
 
 
     /**
@@ -152,7 +154,9 @@ public class PageController {
         model.addAttribute("draft", draft);
         model.addAttribute("draftStale", draft != null && draft.isStale(page.getRevision()));
         // Headings get anchors for the table of contents beside the content.
-        PageOutline outline = PageOutline.of(draft != null && !page.isPublished() ? draft.content() : page.getContent());
+        // Links show the current name of renamed pages and mark pages that are gone.
+        PageOutline outline = PageOutline.of(linkRenderer.render(
+                draft != null && !page.isPublished() ? draft.content() : page.getContent(), currentUserId));
         model.addAttribute("pageContent", outline.html());
         model.addAttribute("outline", outline.entries());
 
@@ -176,6 +180,12 @@ public class PageController {
 
         // Labels
         model.addAttribute("labels", pageLabelDao.listForPage(pid));
+
+        // Pages the viewer may read that link here; the 51st entry only says that there are more.
+        List<Page> backlinks = pageLinks.backlinks(pid, currentUserId);
+        model.addAttribute("backlinks", backlinks.size() > org.knowledgeroot.app.page.db.PageLinkIndex.BACKLINKS_SHOWN
+                ? backlinks.subList(0, org.knowledgeroot.app.page.db.PageLinkIndex.BACKLINKS_SHOWN) : backlinks);
+        model.addAttribute("moreBacklinks", backlinks.size() > org.knowledgeroot.app.page.db.PageLinkIndex.BACKLINKS_SHOWN);
 
         // Comments (anyone can read; only logged-in users see the composer)
         UserDetails currentUser = userContext.getUserContext();

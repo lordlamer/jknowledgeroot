@@ -152,6 +152,16 @@
             </div>
         </section>
 
+        <section class="kr-rail-section kr-backlinks" th:if="${!#lists.isEmpty(backlinks)}" aria-labelledby="kr-backlinks-title">
+            <h2 id="kr-backlinks-title" class="kr-rail-title"><th:block th:text="#{page.show.backlinks}">Linked from</th:block> <span class="kr-c-count" th:text="'· ' + ${#lists.size(backlinks)} + ${moreBacklinks ? '+' : ''}">· 0</span></h2>
+            <ul class="kr-backlink-list">
+                <li th:each="link : ${backlinks}">
+                    <a th:href="@{'/ui/page/' + ${link.pageId.value()}}" th:attr="hx-get='/ui/page/' + ${link.pageId.value()}"
+                       hx-target="#content" hx-push-url="true" th:text="${link.name}">Page</a>
+                </li>
+            </ul>
+        </section>
+
         <section class="kr-rail-section kr-page-info" aria-labelledby="kr-info-title">
             <h2 id="kr-info-title" class="kr-rail-title" th:text="#{page.show.info}">Page info</h2>
             <p>
