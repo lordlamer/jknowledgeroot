@@ -924,6 +924,19 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
     color: var(--kr-text);
 }
 .kr-content h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+/* draw.io diagrams in the page view: editors get an "Edit diagram" button on the image. */
+.kr-content .kr-diagram { position: relative; display: inline-block; max-width: 100%; }
+.kr-content .kr-diagram-edit {
+    position: absolute; top: 8px; right: 8px;
+    padding: 4px 10px; border-radius: var(--kr-radius); border: 1px solid var(--kr-border);
+    background: var(--kr-surface); color: var(--kr-text); box-shadow: var(--kr-shadow-sm);
+    font-size: 12.5px; font-weight: 500; text-decoration: none;
+    opacity: 0; transition: opacity .12s ease;
+}
+.kr-content .kr-diagram:hover .kr-diagram-edit,
+.kr-content .kr-diagram-edit:focus-visible { opacity: 1; }
+.kr-content .kr-diagram-edit:focus-visible { outline: none; box-shadow: var(--kr-focus); }
+@media (hover: none) { .kr-content .kr-diagram-edit { opacity: 1; } }
 .kr-content h4, .kr-content h5, .kr-content h6 { font-size: 15px; font-weight: 600; margin: 20px 0 4px; }
 .kr-content > :first-child { margin-top: 0; }
 .kr-content p { margin: 8px 0 12px; }

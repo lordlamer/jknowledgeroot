@@ -19,6 +19,12 @@ public interface FileDao {
 
     InputStream loadFile(Integer fileId);
 
+    /**
+     * Replaces the content of an attachment, keeping its id and name (draw.io diagrams, roadmap 1.3); returns the
+     * storage key of the previous content.
+     */
+    String replaceContent(int fileId, MultipartFile file, Integer actor);
+
     /** Storage keys of all attachments of the pages, deleted ones included (trash purge). */
     java.util.Set<String> storageKeysOfPages(java.util.Collection<Integer> pageIds);
 

@@ -111,6 +111,8 @@ Beim direkten JAR-Start außerdem `KR_STORAGE_DRIVER=file` und ein persistentes
 | `KR_MASTER_KEY` | Mindestens 32 zufällige Zeichen; verschlüsselt gespeicherte TOTP-Secrets des zweiten Faktors. In Produktion Pflicht, mit den Backups aufbewahren, nicht beiläufig wechseln |
 | `KR_MIGRATION_USER`, `KR_MIGRATION_PASSWORD` | Eigenes Migrationskonto auf derselben Datenbank |
 | `KR_PUBLIC_URL` | Optional, empfohlen sobald der MCP-Server eingeschaltet ist: öffentliche HTTPS-Origin, die als Aussteller und Zielgruppe der OAuth-Tokens dient (siehe [mcp.md](mcp.md)); auch für die Passwort-Wiederherstellung |
+| `KR_DRAWIO_URL` | Optional, Standard `https://embed.diagrams.net`: Adresse des draw.io-Editors für Diagramme (nur HTTPS, HTTP nur für localhost). Der Browser lädt den Editor von dort; die Diagramme bleiben im Browser, bis sie als PNG-Anhang gespeichert werden. Leer blendet Diagramme aus; ein eigener draw.io-Server (z. B. das Image `jgraph/drawio`) vermeidet fremde Dienste |
+| `KR_TRASH_RETENTION` | Optional, Standard `30d`: so lange bleiben gelöschte Seiten im Papierkorb ihres Space; `0` löscht nie automatisch |
 
 root und identische Benutzernamen für beide Aufgaben werden abgelehnt. Die
 Anwendung prüft fehlende Einstellungen früh, ohne deren Werte auszugeben. Im

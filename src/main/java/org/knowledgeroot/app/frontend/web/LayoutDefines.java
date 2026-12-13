@@ -26,6 +26,7 @@ public class LayoutDefines {
 
     /** Absent in web slice tests without the i18n beans; the scripts then use their English fallbacks. */
     private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.i18n.JsMessages> jsMessages;
+    private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.diagram.DrawioSettings> drawio;
 
     /** Absent in web slice tests without the notification beans; then the header shows no badge. */
     private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.notification.NotificationRepository> notifications;
@@ -91,6 +92,13 @@ public class LayoutDefines {
         } catch (org.springframework.dao.DataAccessException e) {
             return java.util.List.of();
         }
+    }
+
+    /** Address of the draw.io editor for diagrams in the page editor, or null when switched off (roadmap 1.3). */
+    @ModelAttribute("drawioUrl")
+    public String drawioUrl() {
+        var settings = drawio.getIfAvailable();
+        return settings == null ? null : settings.url();
     }
 
     /** Languages offered in the profile and in the user administration. */

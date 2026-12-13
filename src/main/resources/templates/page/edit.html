@@ -7,7 +7,7 @@
 <body>
 <!-- Editing takes the whole content area beside the page tree; the layout is .kr-edit-view in layout.css. -->
 <form class="kr-edit-view" th:hx-post="'/ui/page/' + ${page.pageId} + '/edit'" hx-target="#content"
-      th:attr="data-autosave='/ui/page/' + ${page.pageId} + '/draft',data-collab='/ui/page/' + ${page.pageId} + '/collab',data-collab-user=${collabUser}">
+      th:attr="data-autosave='/ui/page/' + ${page.pageId} + '/draft',data-collab='/ui/page/' + ${page.pageId} + '/collab',data-collab-user=${collabUser},data-page-id=${page.pageId},data-drawio=${drawioUrl}">
     <input type="hidden" name="revision" th:value="${page.revision}">
     <input type="hidden" name="published" value="true" th:unless="${page.published}">
     <h1 class="visually-hidden" th:text="#{page.edit.editing(${page.name})}">Editing page</h1>
