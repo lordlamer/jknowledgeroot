@@ -427,6 +427,11 @@ function initialize(root) {
         });
         editDiagramsOnDoubleClick(surface, () => editor, form);
       }
+      // Mermaid (roadmap 1.3): a code block with the language "mermaid", drawn as a diagram in the page view.
+      button(t('editor.mermaid', 'Mermaid'), e => e.chain().focus().insertContent({
+        type: 'codeBlock', attrs: { language: 'mermaid' },
+        content: [{ type: 'text', text: 'flowchart LR\n  A[Start] --> B[Done]' }]
+      }).run(), e => e.isActive('codeBlock', { language: 'mermaid' }));
       button(t('editor.table', 'Table'), e => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run());
       button(t('editor.add-row', 'Add row'), e => e.chain().focus().addRowAfter().run());
       button(t('editor.add-column', 'Add column'), e => e.chain().focus().addColumnAfter().run());
