@@ -2206,6 +2206,14 @@ vorläufiger Gewichtung.
   Bearbeiten-Button sind im Editor hervorgehoben. Grenzen: ältere Versionen
   einer Seite zeigen das aktuelle Diagramm; neue Seiten erst nach dem ersten
   Speichern.
+  Mermaid umgesetzt (#351, 14. Dezember 2026): Codeblöcke mit der Sprache
+  `mermaid` werden in der Seitenansicht als Diagramm gezeichnet (Mermaid
+  12.4.1, `securityLevel: strict`, Anzeige als `<img>`, Quelltext
+  einblendbar), das Modul lädt nur auf Seiten mit Mermaid-Block; Button
+  „Mermaid“ im Editor; der Sanitizer behält die Sprache von Codeblöcken,
+  damit Markdown und MCP sie nicht verlieren. `elkjs` (EPL-2.0/GPL-3.0) ist
+  nicht enthalten, Diagramme nutzen das Dagre-Layout. Grenzen: keine
+  Vorschau im Editor; PDF-, Word- und Markdown-Export zeigen den Quelltext.
 - **Seitenansicht und Editor überarbeiten – umgesetzt (#341,
   13. Dezember 2026):** Aus dem Klick-Entwurf wurde Variante B gewählt.
   Die Seitenansicht nutzt die volle Breite neben dem Seitenbaum; Autor
