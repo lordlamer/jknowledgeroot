@@ -2143,16 +2143,20 @@ vorläufiger Gewichtung.
   RP-initiated Logout und Profilabgleich bei jeder Anmeldung (R64);
   Ausdünnen von Versionen, da Autosave die Versionstabelle schneller
   füllt (R62).
-- **Abhängigkeiten aktualisieren:** die in R70 zurückgestellten
-  Major-Sprünge htmx-spring-boot 5.1.0 → 6.0.1 (#298) und htmx.org
-  2.0.10 → 4.0.2 (#328, ersetzt #306) gemeinsam umsetzen, mit eigenem
-  Browsertest für Navigation, Formulare, Editor und Live-Sitzung. Offene
+- **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
+  htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
+  6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
+  umgestellt, 4xx/5xx werden wie bisher nicht getauscht
+  (`htmx.config.noSwap`), Editoren werden vor jedem ersetzenden Tausch
+  abgebaut, `HX-Trigger` für Seitenbaum und Favoriten wird am `document`
+  empfangen; `ApplicationSmokeIT` prüft Zurück/Vorwärts und Favoriten.
+  Offen bleibt Trivy 0.74.0 → 0.77.0 im Image-Audit. Offene
   Patch-Updates (Stand 13. Dezember 2026): Bouncy Castle 1.86 → 1.87
   (#327, #330) und Playwright 1.65.0 → 1.65.2 (#329); diese können vorab
-  auf `master` gehen. Dependabot überwacht bisher nur Maven: Das
-  Editor-Lockfile in `frontend/` (Tiptap 3.31.3 → 3.35.2, y-tiptap
-  3.2.0 → 3.3.2) und die gepinnten GitHub Actions sollen als weitere
-  Ökosysteme in `.github/dependabot.yml` aufgenommen werden.
+  auf `master` gehen. Erledigt: `.github/dependabot.yml` überwacht neben
+  Maven jetzt wöchentlich auch das Editor-Lockfile in `frontend/`
+  (Tiptap-Pakete gruppiert; offen sind Tiptap 3.31.3 → 3.35.2 und
+  y-tiptap 3.2.0 → 3.3.2) und die per SHA gepinnten GitHub Actions.
 - **Seitenverknüpfung:** interne Links mit Vervollständigung im Editor,
   Rückverweise („welche Seiten verweisen hierher"), Umbenennen ohne tote
   Links, Papierkorb je Space mit Frist. Lokal umgesetzt am 13. Dezember 2026.
@@ -2183,7 +2187,7 @@ vorläufiger Gewichtung.
   embed.diagrams.net verwendet werden kann (keine Inhalte an fremde
   Dienste). Anzeige nur als `<img>`, nie als eingebettetes SVG. Als
   kleinere Ergänzung Mermaid-Diagramme als Textblock, die auch
-  KI-Assistenten über MCP schreiben können. Lokal umgesetzt am
+  KI-Assistenten über MCP schreiben können. Umgesetzt (#348) am
   13. Dezember 2026 ohne Mermaid (eigener Schritt). Entscheidungen: PNG
   statt SVG (`*.drawio.png` mit doppelter Auflösung und eingebettetem Modell,
   damit PDF- und Word-Export es einbetten; ein Anhang statt SVG plus PNG),
@@ -2196,18 +2200,34 @@ vorläufiger Gewichtung.
   Einbettungsprotokoll mit Herkunftsprüfung, Button und Doppelklick).
   Geprüft mit `DiagramIntegrationTest`, `DrawioSettingsTest` und
   `browserDiagram` in `ApplicationSmokeIT` (draw.io dort durch eine
-  Testseite mit demselben Protokoll ersetzt). Grenzen: ältere Versionen
+  Testseite mit demselben Protokoll ersetzt). Diagramme lassen sich auch aus
+  der Seitenansicht („Diagramm bearbeiten“, öffnet den Editor mit
+  `?diagram=<Anhang>`) bearbeiten; ein ausgewähltes Diagramm und der
+  Bearbeiten-Button sind im Editor hervorgehoben. Grenzen: ältere Versionen
   einer Seite zeigen das aktuelle Diagramm; neue Seiten erst nach dem ersten
   Speichern.
-- **Seitenansicht überarbeiten:** Aufbau näher an gewohnten Wikis wie
-  Confluence. Kopf, Aktionen und Inhalt in einer gemeinsamen Spalte;
-  Autor und letzte Änderung direkt unter dem Titel statt am Seitenende;
-  deutlichere Abstufung der Überschriften; Unterseiten am Seitenende und
-  optionales Inhaltsverzeichnis; Anhänge einklappbar statt als Block
-  zwischen Inhalt und Kommentaren. Grundlage ist ein Klick-Entwurf mit
-  zwei Varianten (13. Dezember 2026). Der Button „Teilen“ in
-  `page/show.html` hat bisher keine Funktion und wird unabhängig davon
-  vorab behoben.
+  Mermaid umgesetzt (#351, 14. Dezember 2026): Codeblöcke mit der Sprache
+  `mermaid` werden in der Seitenansicht als Diagramm gezeichnet (Mermaid
+  12.4.1, `securityLevel: strict`, Anzeige als `<img>`, Quelltext
+  einblendbar), das Modul lädt nur auf Seiten mit Mermaid-Block; Button
+  „Mermaid“ im Editor; der Sanitizer behält die Sprache von Codeblöcken,
+  damit Markdown und MCP sie nicht verlieren. `elkjs` (EPL-2.0/GPL-3.0) ist
+  nicht enthalten, Diagramme nutzen das Dagre-Layout. Grenzen: keine
+  Vorschau im Editor; PDF-, Word- und Markdown-Export zeigen den Quelltext.
+- **Seitenansicht und Editor überarbeiten – umgesetzt (#341,
+  13. Dezember 2026):** Aus dem Klick-Entwurf wurde Variante B gewählt.
+  Die Seitenansicht nutzt die volle Breite neben dem Seitenbaum; Autor
+  und letzte Änderung stehen unter dem Titel; die Überschriften sind
+  deutlicher abgestuft. Eine rechte Seitenspalte zeigt Inhaltsverzeichnis,
+  Anhänge, Labels und Seiteninfo; die lesbaren Unterseiten erscheinen als
+  Karten am Seitenende. „Teilen“ kopiert den Seitenlink. Bearbeiten und
+  Anlegen nutzen eine feste Leiste mit Status und Aktionen, einen großen
+  Titel und einen Editor über die verfügbare Höhe; der Seitenbaum bleibt
+  sichtbar. Nebenbei behoben: Der Stern-Button erschien im Seitenkopf
+  doppelt, weil der Fragmentverweis `:: button` jedes `<button>` der
+  Vorlage traf. Offen: kompaktere Werkzeugleiste des Editors (bei
+  1280 px zweizeilig) und eine Höchstbreite für Fließtext auf sehr
+  breiten Bildschirmen.
 - **Nur bei Bedarf:** Stammformen, Synonyme und CJK-Zerlegung in der
   Suche sowie stabile Blätterung im Rückfall (R68); mehrere OIDC-Anbieter
   je Installation (R64); Lastmessung mit vielen Sockets je Seite (R63).
