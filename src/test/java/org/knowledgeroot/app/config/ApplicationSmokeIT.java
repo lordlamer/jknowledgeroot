@@ -443,6 +443,7 @@ class ApplicationSmokeIT {
             browserImport(page, server, jdbc);
             browserPageLinks(page, server, jdbc);
             browserDiagram(page, server, jdbc);
+            browserMermaid(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -756,6 +757,26 @@ class ApplicationSmokeIT {
                 && response.url().endsWith("/api/v1/files/" + diagram + "/diagram"), editLink::click);
         assertEquals(200, fromView.status(), "the diagram opened from the page view is saved in place");
         page.waitForFunction("() => !document.querySelector('.kr-drawio-overlay') && !location.search.includes('diagram=')");
+    }
+
+    private void browserMermaid(Page page, TestServer server, JdbcTemplate jdbc) {
+        int source = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser import'", Integer.class);
+        page.navigate(uri(server, "/ui/page/" + source + "/edit").toString());
+        page.waitForSelector(".tiptap");
+        page.locator(".tiptap").click();
+        page.keyboard().press("Control+End");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Mermaid").setExact(true)).click();
+        page.waitForSelector(".tiptap pre > code.language-mermaid");
+        page.locator("#content form button[type=submit]").first().click();
+        // The page view draws the block as an image and hides its source until asked for.
+        page.waitForSelector("#content article.kr-content .kr-mermaid img");
+        assertTrue(Boolean.TRUE.equals(page.waitForFunction("() => { const img = document.querySelector('#content .kr-mermaid img');"
+                + " return img && img.complete && img.naturalWidth > 50; }").jsonValue()), "the Mermaid diagram is drawn");
+        assertThat(page.locator("#content article.kr-content pre:has(> code.language-mermaid)")).isHidden();
+        page.locator("#content .kr-mermaid-toggle").click();
+        assertThat(page.locator("#content article.kr-content pre:has(> code.language-mermaid)")).isVisible();
+        String stored = jdbc.queryForObject("SELECT content FROM page WHERE id=?", String.class, source);
+        assertTrue(stored.contains("<code class=\"language-mermaid\">"), stored);
     }
 
     private void browserProfilePassword(Browser browser, TestServer server, JdbcTemplate jdbc) throws Exception {

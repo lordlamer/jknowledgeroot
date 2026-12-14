@@ -39,4 +39,7 @@ body.kr-drawio-open { overflow: hidden; }
 .kr-rich-editor .tiptap img[src*=".drawio.png"] { cursor: pointer; border-radius: 4px; outline: 1px dashed transparent; outline-offset: 3px; transition: outline-color .12s ease; }
 .kr-rich-editor .tiptap img[src*=".drawio.png"]:hover { outline-color: var(--kr-border, #ccd1d8); }
 .kr-rich-editor .tiptap img.ProseMirror-selectednode { outline: 2px solid var(--kr-text, #111); outline-offset: 3px; box-shadow: 0 0 0 7px rgba(196, 255, 61, .45); }
+/* Mermaid blocks are marked in the editor; the page view draws them as diagrams. */
+.kr-rich-editor .tiptap pre:has(> code.language-mermaid) { position: relative; padding-top: 22px; }
+.kr-rich-editor .tiptap pre:has(> code.language-mermaid)::before { content: 'Mermaid'; position: absolute; top: 4px; right: 8px; font-size: 11px; font-weight: 600; letter-spacing: .02em; opacity: .7; }
 .kr-rich-toolbar button.kr-tool-highlight { background: var(--kr-accent-soft, #e9ffb3); color: var(--kr-accent-ink, #111); border-color: var(--kr-text, #111); font-weight: 600; }

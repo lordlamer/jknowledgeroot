@@ -4,10 +4,15 @@ import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 import org.owasp.html.Sanitizers;
 
+import java.util.regex.Pattern;
+
 /**
  * Sanitizer class to sanitize input
  */
 public class Sanitizer {
+    /** The language of a code block (class="language-mermaid" and the like), as the editor and Markdown write it. */
+    private static final Pattern CODE_LANGUAGE = Pattern.compile("language-[A-Za-z0-9_+#-]{1,40}");
+
     /**
      * Sanitize html input
      *
@@ -33,6 +38,9 @@ public class Sanitizer {
                 .and(Sanitizers.TABLES)
                 // Code blocks and dividers offered by the rich-text editor.
                 .and(new HtmlPolicyBuilder().allowElements("pre", "hr").toFactory())
+                // The language of a code block; "mermaid" is drawn as a diagram in the page view.
+                .and(new HtmlPolicyBuilder().allowElements("code")
+                        .allowAttributes("class").matching(CODE_LANGUAGE).onElements("code").toFactory())
                 ;
 
         // sanitize input

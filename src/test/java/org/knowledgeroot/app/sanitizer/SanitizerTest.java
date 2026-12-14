@@ -47,6 +47,24 @@ class SanitizerTest {
     }
 
     @Test
+    void keepsTheLanguageOfCodeBlocksOnly() {
+        String output = Sanitizer.sanitize("<pre><code class=\"language-mermaid\">flowchart LR\n  A --&gt; B</code></pre>"
+                + "<code class=\"evil language-js\">x</code><code class=\"language-a b\">y</code><span class=\"language-x\">z</span>");
+        assertTrue(output.contains("<pre><code class=\"language-mermaid\">flowchart LR\n  A --&gt; B</code></pre>"), output);
+        assertTrue(output.contains("<code>x</code>"), output);
+        assertTrue(output.contains("<code>y</code>"), output);
+        assertTrue(!output.contains("class=\"language-x\""), output);
+    }
+
+    @Test
+    void mermaidSurvivesTheMarkdownRoundTrip() {
+        String markdown = "```mermaid\nflowchart LR\n  A --> B\n```";
+        String stored = Sanitizer.sanitize(org.knowledgeroot.app.mcp.McpMarkdown.toHtml(markdown));
+        assertTrue(stored.contains("<code class=\"language-mermaid\">"), stored);
+        assertEquals(markdown, org.knowledgeroot.app.mcp.McpMarkdown.toMarkdown(stored));
+    }
+
+    @Test
     void sanitize() {
         String input = "<script>alert('hello')</script>test";
         String expected = "test";

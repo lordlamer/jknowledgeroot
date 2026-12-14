@@ -937,6 +937,15 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
 .kr-content .kr-diagram-edit:focus-visible { opacity: 1; }
 .kr-content .kr-diagram-edit:focus-visible { outline: none; box-shadow: var(--kr-focus); }
 @media (hover: none) { .kr-content .kr-diagram-edit { opacity: 1; } }
+/* Mermaid diagrams drawn from code blocks; the source stays below, hidden until asked for. */
+.kr-content .kr-mermaid { margin: 16px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.kr-content .kr-mermaid img { max-width: 100%; height: auto; }
+.kr-content .kr-mermaid-toggle {
+    font: inherit; font-size: 12px; padding: 2px 8px; border-radius: var(--kr-radius);
+    border: 1px solid var(--kr-border); background: transparent; color: var(--kr-text-2, var(--kr-text)); cursor: pointer;
+}
+.kr-content .kr-mermaid-toggle:focus-visible { outline: none; box-shadow: var(--kr-focus); }
+.kr-content .kr-mermaid-error { font-size: 13px; color: var(--kr-danger); }
 .kr-content h4, .kr-content h5, .kr-content h6 { font-size: 15px; font-weight: 600; margin: 20px 0 4px; }
 .kr-content > :first-child { margin-top: 0; }
 .kr-content p { margin: 8px 0 12px; }

@@ -20,6 +20,7 @@
     "@tiptap/starter-kit": "3.31.3",
     "@tiptap/y-tiptap": "3.2.0",
     "dompurify": "3.5.1",
+    "mermaid": "12.4.1",
     "y-protocols": "1.0.7",
     "yjs": "13.6.33"
   },

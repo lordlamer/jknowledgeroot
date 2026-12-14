@@ -162,6 +162,14 @@ Generierte Dateien und `node_modules` werden nicht committet.
 fehlende Texte lassen den Build scheitern. `target/editor-metafile.json` zeigt,
 welche Quelldateien esbuild eingebunden hat.
 
+Mermaid (Roadmap 1.3) ist ein eigenes ES-Modul mit Chunks unter
+`resources/editor/mermaid/` (`frontend/mermaid-view.js`); die Seitenansicht lädt
+es nur, wenn die Seite einen Mermaid-Block enthält, und jeder Diagrammtyp kommt
+erst bei Bedarf. Seine Pakete stehen ebenfalls in `THIRD-PARTY.txt`,
+`target/mermaid-metafile.json` zeigt seine Quelldateien. `elkjs` (EPL-2.0 oder
+GPL-3.0) wird beim Bauen durch einen Platzhalter ersetzt, damit das Bundle bei
+freizügigen Lizenzen bleibt.
+
 Ein Frontend-Update muss den vollständigen Build, Browserprüfung und den
 [Abhängigkeitsscan](dependencies.md) bestehen. Der Scan prüft auch npm-Pakete aus
 dem Lockfile einschließlich Buildwerkzeugen und optionalen Plattformpaketen.

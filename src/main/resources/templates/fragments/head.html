@@ -16,6 +16,7 @@
     <!-- Messages for the scripts in the page language (R57); krT(key, fallback, ...args) fills {0}, {1}. -->
     <script th:inline="javascript">
         window.krI18n = /*[[${jsMessages}]]*/ {};
+        window.krMermaidUrl = /*[[@{/resources/editor/mermaid/mermaid-view.js}]]*/ '';
         window.krT = function (key, fallback) {
             var text = (window.krI18n && window.krI18n[key]) || fallback || key;
             var args = Array.prototype.slice.call(arguments, 2);
@@ -362,8 +363,14 @@
                 });
             });
         }
-        document.addEventListener('DOMContentLoaded', function () { decorateDiagrams(document); });
-        document.addEventListener('htmx:after:swap', function () { decorateDiagrams(document); });
+        // Mermaid code blocks in the page view are drawn as diagrams; the (large) module loads only when needed.
+        function renderMermaid() {
+            if (!document.querySelector('article.kr-content pre > code.language-mermaid')) return;
+            import(window.krMermaidUrl).then(function (module) { return module.renderMermaid(document); })
+                .catch(function (error) { console.error('Mermaid could not be loaded', error); });
+        }
+        document.addEventListener('DOMContentLoaded', function () { decorateDiagrams(document); renderMermaid(); });
+        document.addEventListener('htmx:after:swap', function () { decorateDiagrams(document); renderMermaid(); });
 
         // Copy a page link (delegated — works for dynamically-loaded sidebar entries)
         document.addEventListener('click', function (event) {

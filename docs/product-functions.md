@@ -126,6 +126,25 @@ fehlt der Button. Neue Seiten bekommen Diagramme nach dem ersten Speichern.
 Über die Client-API: `POST /api/v1/pages/{id}/diagrams` und
 `PUT /api/v1/files/{id}/diagram` ([client-api.md](client-api.md)).
 
+## Diagramme mit Mermaid
+
+Mermaid-Diagramme sind Text: ein Codeblock mit der Sprache `mermaid`. Im Editor
+fügt der Button „Mermaid" einen solchen Block mit einem kleinen Beispiel ein; der
+Block ist im Editor als „Mermaid" markiert. Über MCP und die Client-API schreibt
+man ihn in Markdown als Codeblock mit `` ```mermaid ``, beim Lesen kommt er genauso zurück.
+Die Seitenansicht zeichnet jeden Mermaid-Block als Diagramm; der Quelltext ist
+darunter ausgeblendet und lässt sich mit „Quelltext anzeigen" einblenden. Kann
+ein Block nicht gezeichnet werden, bleibt der Quelltext sichtbar, mit einer
+kurzen Fehlermeldung darüber.
+
+Gezeichnet wird im Browser mit der Mermaid-Bibliothek, die Knowledgeroot selbst
+ausliefert (kein fremder Dienst). Sie wird nur auf Seiten mit Mermaid-Block
+geladen. Mermaid läuft mit `securityLevel: strict`, das Ergebnis wird als Bild
+(`<img>`) angezeigt, nie als eingebettetes SVG. Die ELK-Layout-Engine ist nicht
+enthalten (Lizenz EPL-2.0/GPL-3.0); Diagramme verwenden das klassische
+Dagre-Layout, ein Diagramm mit `layout: elk` meldet einen Fehler. Im PDF- und
+Word-Export, in der Suche und im Markdown-Export erscheint der Quelltext.
+
 ## Versionen vergleichen
 
 **History → Compare with current** vergleicht einen gespeicherten Stand mit der
