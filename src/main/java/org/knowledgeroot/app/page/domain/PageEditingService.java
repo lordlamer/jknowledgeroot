@@ -52,6 +52,7 @@ public class PageEditingService {
         PageInput.validate(dto);
         PageInput.labels(pageLabels);
         requireRevision(page, dto.getRevision());
+        String previous = page.isPublished() ? page.getContent() : null;
         if (!updates.isEmpty() || !deletions.isEmpty() || !additions.isEmpty()) {
             if (!users.getUserContext().isAdmin()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
             if (permissions.isInheriting(id)) throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -61,7 +62,7 @@ public class PageEditingService {
         if (Boolean.TRUE.equals(dto.getPublished())) page.setPublished(true);
         pages.updatePage(page);
         labels.setForPage(id, pageLabels);
-        if (page.isPublished()) events.publishEvent(new PagePublished(id, actor));
+        if (page.isPublished()) events.publishEvent(new PagePublished(id, actor, previous));
         if (live) published(id); else clearWorkingCopy(id);
         try {
             for (var entry : updates.entrySet()) {
@@ -89,6 +90,7 @@ public class PageEditingService {
         Page page = editablePage(id, actor);
         PageInput.validate(dto);
         requireRevision(page, dto.getRevision());
+        String previous = page.isPublished() ? page.getContent() : null;
         setContent(page, dto, actor, LocalDateTime.now());
         page.setTimeStart(dto.getTimeStart());
         page.setTimeEnd(dto.getTimeEnd());
@@ -97,7 +99,7 @@ public class PageEditingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use delete or history restore");
         if (Boolean.TRUE.equals(dto.getPublished())) page.setPublished(true);
         pages.updatePage(page);
-        if (page.isPublished()) events.publishEvent(new PagePublished(id, actor));
+        if (page.isPublished()) events.publishEvent(new PagePublished(id, actor, previous));
         clearWorkingCopy(id);
         // Return persisted audit identity and creation fields, never the client-supplied values.
         return new PageDtoConverter().convertAtoB(page);
@@ -157,6 +159,7 @@ public class PageEditingService {
         requireRevision(page, revision);
         var draft = drafts.find(id);
         if (draft.isEmpty() && page.isPublished()) throw new ResponseStatusException(HttpStatus.CONFLICT, "There is nothing to publish");
+        String previous = page.isPublished() ? page.getContent() : null;
         draft.ifPresent(copy -> {
             page.setName(copy.name());
             page.setContent(copy.content());
@@ -166,7 +169,7 @@ public class PageEditingService {
         page.setChangeDate(LocalDateTime.now());
         pages.updatePage(page);
         draft.ifPresent(copy -> labels.setForPage(id, copy.labels()));
-        events.publishEvent(new PagePublished(id, actor));
+        events.publishEvent(new PagePublished(id, actor, previous));
         // The working copy is the saved state of the live document, so the live log stays valid.
         published(id);
     }

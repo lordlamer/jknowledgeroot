@@ -787,12 +787,29 @@ class ApplicationSmokeIT {
         field.pressSequentially("thanks");
         page.locator(".kr-comment-composer button[type=submit]").click();
         assertThat(page.locator(".kr-comment .kr-c-txt").last()).hasText("Please look, @smoke.mention thanks");
+        assertThat(page.locator(".kr-comment .kr-c-txt").last().locator(".kr-mention")).hasText("@smoke.mention");
         // Escape closes the list without inserting anything.
         page.locator(".kr-comment-composer textarea").pressSequentially("@smoke");
         page.locator(".kr-mention-list li[role=option]").first().waitFor();
         page.keyboard().press("Escape");
         assertThat(page.locator(".kr-mention-list")).hasCount(0);
         assertEquals("@smoke", page.locator(".kr-comment-composer textarea").inputValue());
+
+        // In the page editor "@" offers the same users; the mention is one marked unit and stays marked in the view.
+        page.navigate(uri(server, "/ui/page/" + source + "/edit").toString());
+        page.waitForSelector(".tiptap");
+        page.locator(".tiptap").click();
+        page.keyboard().press("Control+End");
+        page.keyboard().type(" ask @smoke.men");
+        page.locator(".kr-mention-picker li[role=option]", new Page.LocatorOptions().setHasText("@smoke.mention")).waitFor();
+        page.keyboard().press("Enter");
+        page.waitForSelector(".tiptap span.kr-mention[data-mention='smoke.mention']");
+        assertFalse(page.locator(".tiptap").innerText().contains("@smoke.men "), "the typed text is replaced by the mention");
+        page.locator("#content form button[type=submit]").first().click();
+        page.waitForSelector("#content a[hx-get$='/edit']");
+        assertThat(page.locator("#content article.kr-content span.kr-mention")).hasText("@smoke.mention");
+        String stored = jdbc.queryForObject("SELECT content FROM page WHERE id=?", String.class, source);
+        assertTrue(stored.contains("data-mention=\"smoke.mention\""), stored);
     }
 
     private void browserMermaid(Page page, TestServer server, JdbcTemplate jdbc) {

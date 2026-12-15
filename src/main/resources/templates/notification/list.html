@@ -32,7 +32,7 @@
                th:attr="hx-get='/ui/page/' + ${entry.notification().pageId()}" hx-target="#content" hx-push-url="true"
                th:text="${entry.text()}">someone published a new version of "Page".</a>
             <span th:if="${entry.notification().pageId() == null}" th:text="${entry.text()}">someone published a new version of "Page".</span>
-            <span class="kr-notification-detail" th:if="${entry.notification().detail() != null and (entry.notification().kind() == 'comment' or entry.notification().kind() == 'mention')}"
+            <span class="kr-notification-detail" th:if="${entry.notification().detail() != null and (entry.notification().kind() == 'comment' or entry.notification().kind() == 'mention' or entry.notification().kind() == 'page-mention')}"
                   th:text="${entry.notification().detail()}">comment text</span>
         </li>
     </ul>

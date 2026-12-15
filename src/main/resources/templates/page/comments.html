@@ -19,7 +19,7 @@
                 <span class="kr-c-who" th:text="${c.authorDisplayName}">Author</span>
                 <span class="kr-c-time" th:text="${#temporals.format(c.createDate, #messages.msg('format.datetime'))}">date</span>
             </div>
-            <div class="kr-c-txt" th:text="${c.content}">Comment text</div>
+            <div class="kr-c-txt" th:utext="${commentText.html(c.content)}">Comment text</div>
             <div class="kr-c-actions"
                  th:if="${canComment and (currentIsAdmin or (currentUserId != null and currentUserId == c.userId))}">
                 <button type="button" class="kr-c-action"
