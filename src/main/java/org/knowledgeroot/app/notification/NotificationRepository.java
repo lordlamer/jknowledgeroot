@@ -34,6 +34,9 @@ public class NotificationRepository {
     /** A recipient with what the mail needs. */
     public record Recipient(int id, String login, String email, String language) {}
 
+    /** A user offered while typing {@code @} in a comment: login and display name, never the mail address. */
+    public record MentionCandidate(int id, String login, String name) {}
+
     private static Notification notification(ResultSet rs, int row) throws SQLException {
         return new Notification(rs.getInt("id"), rs.getInt("user_id"), rs.getString("kind"), rs.getObject("page_id", Integer.class),
                 rs.getString("page_name"), rs.getObject("actor_id", Integer.class), rs.getString("actor_login"), rs.getString("detail"),
@@ -121,6 +124,26 @@ public class NotificationRepository {
     }
 
     /** Active accounts whose login is among the names (case-insensitive), for mentions. */
+    /**
+     * Active users whose login or name contains {@code query}, logins starting with it first, then alphabetically.
+     * The mail address is not searched, so typing part of it reveals nothing.
+     */
+    public List<MentionCandidate> mentionCandidates(String query, int limit) {
+        String lower = query.toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return jdbc.sql("""
+                        SELECT id, login, first_name, last_name FROM `user`
+                        WHERE active = 1 AND deleted = 0
+                          AND (LOWER(login) LIKE :contains OR LOWER(CONCAT_WS(' ', first_name, last_name)) LIKE :contains)
+                        ORDER BY LOWER(login) LIKE :prefix DESC, login, id LIMIT :limit""")
+                .param("contains", "%" + lower + "%").param("prefix", lower + "%").param("limit", limit)
+                .query((rs, row) -> {
+                    String name = java.util.stream.Stream.of(rs.getString("first_name"), rs.getString("last_name"))
+                            .filter(part -> part != null && !part.isBlank()).map(String::strip)
+                            .collect(java.util.stream.Collectors.joining(" "));
+                    return new MentionCandidate(rs.getInt("id"), rs.getString("login"), name.isEmpty() ? null : name);
+                }).list();
+    }
+
     public List<Recipient> byLogins(List<String> logins) {
         if (logins.isEmpty()) return List.of();
         return jdbc.sql("SELECT id, login, email, language FROM `user` WHERE active = 1 AND deleted = 0 AND LOWER(login) IN (:logins)")

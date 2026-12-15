@@ -39,7 +39,9 @@
         <span class="kr-avatar" aria-hidden="true" th:text="${currentInitial}">U</span>
         <div class="kr-c-composer-body">
             <textarea name="content" required maxlength="4000" rows="3"
-                      th:placeholder="#{page.comments.placeholder}"></textarea>
+                      th:placeholder="#{page.comments.placeholder}"
+                      th:data-mention-url="'/ui/page/' + ${pageId} + '/mention-suggestions'"
+                      aria-autocomplete="list"></textarea>
             <div class="kr-c-composer-actions">
                 <button type="submit" class="kr-btn accent" th:text="#{page.comments.submit}">Comment</button>
             </div>

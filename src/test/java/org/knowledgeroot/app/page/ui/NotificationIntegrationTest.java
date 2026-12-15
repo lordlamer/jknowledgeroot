@@ -153,6 +153,41 @@ class NotificationIntegrationTest extends IsolatedApplicationTest {
         assertEquals(3, countFor(outsiderId, "published"));
     }
 
+    @Test void theCommentFieldSuggestsOnlyActiveReadersOfThePage() throws Exception {
+        String suffix = reader.substring("reader.".length());
+        String url = "/ui/page/" + pageId + "/mention-suggestions";
+        jdbc.update("UPDATE user SET first_name = ?, last_name = ? WHERE id = ?", "Ada", "Lovelace", readerId);
+        // A login with a trailing dot cannot be named by a mention, so it is never offered.
+        jdbc.update("INSERT INTO user (login,password,active,created_by,create_date,changed_by,change_date) SELECT ?,password,TRUE,id,NOW(),id,NOW() FROM user WHERE id=?",
+                "dotted." + suffix + ".", adminId);
+        int dotted = jdbc.queryForObject("SELECT id FROM user WHERE login = ?", Integer.class, "dotted." + suffix + ".");
+        grant(pageId, "user", dotted, "view");
+        var author = login(editor);
+
+        // Readers of the page match by login and by name; the author and users without the view right are left out.
+        String byLogin = author.perform(get(url).param("q", suffix)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(List.of(reader), JsonPath.read(byLogin, "$[*].login"), byLogin);
+        assertEquals("Ada Lovelace", JsonPath.read(byLogin, "$[0].name"));
+        assertFalse(byLogin.contains("@example.org") || byLogin.contains("\"id\""), "neither mail address nor id is sent: " + byLogin);
+        String byName = author.perform(get(url).param("q", "@lovel")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(JsonPath.<List<String>>read(byName, "$[*].login").contains(reader), byName);
+        // "%" is a plain character, not a wildcard.
+        assertEquals("[]", author.perform(get(url).param("q", "%" + suffix)).andReturn().getResponse().getContentAsString());
+
+        // Once allowed to read the page the outsider is offered too, but only while the account is active.
+        grant(pageId, "user", outsiderId, "view");
+        String both = author.perform(get(url).param("q", suffix)).andReturn().getResponse().getContentAsString();
+        assertEquals(List.of(outsider, reader), JsonPath.read(both, "$[*].login"), "alphabetically when neither starts with the text");
+        jdbc.update("UPDATE user SET active = 0 WHERE id = ?", outsiderId);
+        assertEquals(List.of(reader), JsonPath.read(author.perform(get(url).param("q", suffix)).andReturn().getResponse().getContentAsString(), "$[*].login"));
+
+        // Only signed-in readers of the page may ask; the field carries the address.
+        assertTrue(login(reader).perform(get("/ui/page/" + pageId)).andReturn().getResponse().getContentAsString().contains("data-mention-url=\"" + url + "\""));
+        login(reader).perform(get("/ui/page/" + otherPageId + "/mention-suggestions").param("q", suffix)).andExpect(status().isForbidden());
+        int guest = mvc.perform(get(url).param("q", suffix)).andReturn().getResponse().getStatus();
+        assertNotEquals(200, guest, "guests get no list of users");
+    }
+
     @Test void summariesFollowThePreferenceAndMentionsCanBeSwitchedOff() throws Exception {
         var watcher = login(reader);
         watcher.perform(post("/ui/page/" + pageId + "/watch")).andExpect(status().isOk());

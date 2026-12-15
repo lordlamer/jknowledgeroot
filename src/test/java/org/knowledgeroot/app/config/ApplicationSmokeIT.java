@@ -444,6 +444,7 @@ class ApplicationSmokeIT {
             browserPageLinks(page, server, jdbc);
             browserDiagram(page, server, jdbc);
             browserMermaid(page, server, jdbc);
+            browserMentions(page, server, jdbc);
             browserGroupMembers(page, server, jdbc);
             browserProfilePassword(browser, server, jdbc);
             assertTrue(errors.isEmpty(), errors.toString());
@@ -757,6 +758,41 @@ class ApplicationSmokeIT {
                 && response.url().endsWith("/api/v1/files/" + diagram + "/diagram"), editLink::click);
         assertEquals(200, fromView.status(), "the diagram opened from the page view is saved in place");
         page.waitForFunction("() => !document.querySelector('.kr-drawio-overlay') && !location.search.includes('diagram=')");
+    }
+
+    /** Typing "@" in the comment field offers readers of the page; Enter inserts the login and the comment keeps it. */
+    private void browserMentions(Page page, TestServer server, JdbcTemplate jdbc) {
+        int source = jdbc.queryForObject("SELECT id FROM page WHERE name='Browser import'", Integer.class);
+        jdbc.update("INSERT INTO user (login,first_name,last_name,password,active,created_by,create_date,changed_by,change_date)"
+                + " SELECT 'smoke.mention','Grace','Hopper',password,TRUE,id,NOW(),id,NOW() FROM user WHERE login='smoke.admin'");
+        // Only readers of the page are offered: grant this user the view right where the page takes its rights from.
+        int grantee = source;
+        while (Boolean.TRUE.equals(jdbc.queryForObject("SELECT inherit_permissions FROM page WHERE id=?", Boolean.class, grantee))
+                && jdbc.queryForObject("SELECT parent FROM page WHERE id=?", Integer.class, grantee) > 0) {
+            grantee = jdbc.queryForObject("SELECT parent FROM page WHERE id=?", Integer.class, grantee);
+        }
+        jdbc.update("INSERT INTO page_permission(page_id,role_type,role_id,permission_level,create_date,change_date)"
+                + " SELECT ?,'user',id,'view',NOW(),NOW() FROM user WHERE login='smoke.mention'", grantee);
+        page.navigate(uri(server, "/ui/page/" + source).toString());
+        Locator field = page.locator(".kr-comment-composer textarea");
+        field.click();
+        field.pressSequentially("Please look, @smoke.men");
+        Locator option = page.locator(".kr-mention-list li[role=option]", new Page.LocatorOptions().setHasText("@smoke.mention"));
+        option.waitFor();
+        assertThat(option).containsText("Grace Hopper");
+        assertEquals("true", option.getAttribute("aria-selected"));
+        page.keyboard().press("Enter");
+        assertEquals("Please look, @smoke.mention ", field.inputValue(), "Enter takes the suggestion instead of a new line");
+        assertThat(page.locator(".kr-mention-list")).hasCount(0);
+        field.pressSequentially("thanks");
+        page.locator(".kr-comment-composer button[type=submit]").click();
+        assertThat(page.locator(".kr-comment .kr-c-txt").last()).hasText("Please look, @smoke.mention thanks");
+        // Escape closes the list without inserting anything.
+        page.locator(".kr-comment-composer textarea").pressSequentially("@smoke");
+        page.locator(".kr-mention-list li[role=option]").first().waitFor();
+        page.keyboard().press("Escape");
+        assertThat(page.locator(".kr-mention-list")).hasCount(0);
+        assertEquals("@smoke", page.locator(".kr-comment-composer textarea").inputValue());
     }
 
     private void browserMermaid(Page page, TestServer server, JdbcTemplate jdbc) {

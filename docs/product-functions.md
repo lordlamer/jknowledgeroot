@@ -419,6 +419,14 @@ nur diese Seite, wer einen Space beobachtet, alle Seiten darin. Eine Erwähnung
 Beobachtung. Der Auslöser selbst wird nie benachrichtigt, und wer die Seite
 nicht lesen darf, erfährt nichts von ihr.
 
+Beim Tippen von `@` im Kommentarfeld schlägt Knowledgeroot passende Benutzer
+vor, gesucht nach Login und Namen (nicht nach der Mailadresse). Angeboten
+werden nur aktive Konten, die die Seite lesen dürfen, ohne einen selbst, höchstens
+acht auf einmal. Pfeiltasten wählen, Enter oder Tab übernimmt `@login`, Escape
+schließt die Liste; ein Klick auf einen Vorschlag geht auch. Die Vorschläge
+fragt die Oberfläche unter `/ui/page/{id}/mention-suggestions?q=` ab, nur für
+angemeldete Leser der Seite.
+
 Jede Benachrichtigung landet im Verlauf unter der Glocke in der Kopfzeile;
 die Zahl daran nennt die ungelesenen Einträge, das Öffnen der Seite
 „Notifications“ markiert sie als gelesen. Dort stehen auch die beobachteten
