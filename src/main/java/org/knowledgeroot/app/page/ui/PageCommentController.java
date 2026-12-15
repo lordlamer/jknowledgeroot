@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 
 @Controller
@@ -29,6 +31,10 @@ public class PageCommentController {
     private final org.knowledgeroot.app.page.domain.PageCommentService pageComments;
     private final PagePermissionDao pagePermissionDao;
     private final UserContext userContext;
+    private final org.knowledgeroot.app.notification.NotificationService notifications;
+
+    /** A user offered after {@code @} in the comment field. */
+    public record MentionSuggestion(String login, String name) {}
 
     @GetMapping("/ui/page/{pageId}/comments")
     public String listComments(@PathVariable("pageId") Integer pageId, Model model) {
@@ -42,6 +48,23 @@ public class PageCommentController {
 
         populateCommentsModel(model, pid, user, currentUserId);
         return "page/comments :: comments";
+    }
+
+    /**
+     * Users to offer while typing {@code @} in the comment field (roadmap 1.3): only for signed-in readers of the page,
+     * and only users who may read it themselves, so a mention always reaches someone.
+     */
+    @GetMapping(value = "/ui/page/{pageId}/mention-suggestions", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public List<MentionSuggestion> mentionSuggestions(@PathVariable("pageId") Integer pageId,
+                                                      @RequestParam(value = "q", defaultValue = "") String query) {
+        PageId pid = new PageId(pageId);
+        Integer currentUserId = requireUserId(userContext.getUserContext());
+        if (!pagePermissionDao.hasUserPermission(pid, currentUserId, PagePermission.PermissionLevel.VIEW)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return notifications.mentionSuggestions(pid, query, currentUserId).stream()
+                .map(user -> new MentionSuggestion(user.login(), user.name())).toList();
     }
 
     @PostMapping("/ui/page/{pageId}/comments")
