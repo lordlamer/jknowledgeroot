@@ -72,7 +72,7 @@ public class PageCreationService {
         permissions.createDefaultPermissions(new PageId(id), actor);
         labels.setForPage(new PageId(id), pageLabels);
         // A page created as published is news for the watchers of its space (R66); a draft is not yet.
-        if (announce && !Boolean.FALSE.equals(dto.getPublished())) events.publishEvent(new PagePublished(new PageId(id), actor));
+        if (announce && !Boolean.FALSE.equals(dto.getPublished())) events.publishEvent(new PagePublished(new PageId(id), actor, null));
         return id;
     }
 }

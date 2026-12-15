@@ -12,6 +12,7 @@ import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import DOMPurify from 'dompurify';
 import { PageLinkSuggest, openLinkDialog } from './page-links.js';
+import { Mention, MentionSuggest } from './mentions.js';
 import { openDrawio, editDiagramsOnDoubleClick, selectedDiagram, openRequestedDiagram } from './drawio.js';
 import './editor.css';
 
@@ -22,7 +23,7 @@ const t = (key, fallback, ...args) => window.krT ? window.krT(key, fallback, ...
 const clean = html => DOMPurify.sanitize(html, {
   USE_PROFILES: { html: true },
   FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'object', 'embed', 'video', 'audio'],
-  FORBID_ATTR: ['srcdoc'], ALLOW_DATA_ATTR: false
+  FORBID_ATTR: ['srcdoc'], ALLOW_DATA_ATTR: false, ADD_ATTR: ['data-mention']
 });
 const safeUrl = value => {
   try { return ['http:', 'https:', 'mailto:'].includes(new URL(value, location.href).protocol); }
@@ -197,7 +198,8 @@ function initialize(root) {
       const starterKit = { link: { openOnClick: false, defaultProtocol: 'https', protocols: ['http', 'https', 'mailto'] } };
       const extensions = [
         TableKit, Image.configure({ allowBase64: false }), TextStyleKit, ExistingBlockStyles,
-        TextAlign.configure({ types: ['heading', 'paragraph'] }), PageLinkSuggest
+        TextAlign.configure({ types: ['heading', 'paragraph'] }), PageLinkSuggest,
+        Mention, MentionSuggest.configure({ url: form && form.dataset.mentionUrl ? form.dataset.mentionUrl : null })
       ];
       // In live mode the editor appears once the document is in sync (or live editing proved unavailable),
       // so nobody edits an empty page while updates are still on their way.

@@ -188,6 +188,40 @@ class NotificationIntegrationTest extends IsolatedApplicationTest {
         assertNotEquals(200, guest, "guests get no list of users");
     }
 
+    @Test void mentionsInPagesReachNewlyMentionedReadersOnce() throws Exception {
+        var author = login(editor);
+        String reader = "<span class=\\\"kr-mention\\\" data-mention=\\\"" + this.reader + "\\\">@" + this.reader + "</span>";
+        String outsider = "<span class=\\\"kr-mention\\\" data-mention=\\\"" + this.outsider + "\\\">@" + this.outsider + "</span>";
+        String self = "<span class=\\\"kr-mention\\\" data-mention=\\\"" + editor + "\\\">@" + editor + "</span>";
+        // The reader is told with the paragraph as context; the outsider may not read the page, the author is never told.
+        publish(author, pageId, "<p>Intro</p><p>Please review " + reader + " and " + outsider + " " + self + "</p>");
+        var mention = mail();
+        assertEquals(this.reader + "@example.org", mention.getTo()[0]);
+        assertTrue(mention.getSubject().contains(editor + " mentioned you"), mention.getSubject());
+        assertTrue(mention.getText().contains("Please review @" + this.reader), mention.getText());
+        noMail();
+        assertEquals(1, countFor(readerId, "page-mention"));
+        assertEquals(0, countFor(outsiderId, "page-mention"));
+        assertEquals(0, countFor(editorId, "page-mention"));
+        String history = login(this.reader).perform(get("/notifications")).andReturn().getResponse().getContentAsString();
+        assertTrue(history.contains(editor + " mentioned you on the page"), history);
+
+        // Publishing again with the same mention tells nobody again; a mention in a code block does not count.
+        publish(author, pageId, "<p>Changed, still " + reader + "</p><pre><code>@Override " + this.reader + "</code></pre>");
+        noMail();
+        assertEquals(1, countFor(readerId, "page-mention"));
+        // Once removed and added again, the mention is new.
+        publish(author, pageId, "<p>Gone</p>");
+        publish(author, pageId, "<p>Back " + reader + "</p>");
+        assertTrue(mail().getTo()[0].startsWith(this.reader));
+        assertEquals(2, countFor(readerId, "page-mention"));
+
+        // Comments show their mentions marked.
+        author.perform(post("/ui/page/" + pageId + "/comments").param("content", "Thanks @" + this.reader + ". <b>x</b>"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thanks <span class=\"kr-mention\">@" + this.reader + "</span>. &lt;b&gt;x&lt;/b&gt;")));
+    }
+
     @Test void summariesFollowThePreferenceAndMentionsCanBeSwitchedOff() throws Exception {
         var watcher = login(reader);
         watcher.perform(post("/ui/page/" + pageId + "/watch")).andExpect(status().isOk());
