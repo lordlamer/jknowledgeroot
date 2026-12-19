@@ -44,6 +44,8 @@ services:
       KR_SMTP_AUTH: ${KR_SMTP_AUTH:-true}
       KR_DRAWIO_URL: ${KR_DRAWIO_URL-https://embed.diagrams.net}
       KR_TRASH_RETENTION: ${KR_TRASH_RETENTION:-30d}
+      KR_HISTORY_KEEP_ALL: ${KR_HISTORY_KEEP_ALL:-30d}
+      KR_HISTORY_KEEP_DAILY: ${KR_HISTORY_KEEP_DAILY:-365d}
     depends_on:
       database: {condition: service_healthy}
     ports:

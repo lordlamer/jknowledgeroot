@@ -145,6 +145,19 @@ enthalten (Lizenz EPL-2.0/GPL-3.0); Diagramme verwenden das klassische
 Dagre-Layout, ein Diagramm mit `layout: elk` meldet einen Fehler. Im PDF- und
 Word-Export, in der Suche und im Markdown-Export erscheint der Quelltext.
 
+## Alte Versionen ausdünnen
+
+Jedes Veröffentlichen legt eine Version an. Damit der Verlauf nicht unbegrenzt
+wächst, dünnt ein Job alle sechs Stunden alte Versionen aus: Versionen der
+letzten 30 Tage bleiben alle (`KR_HISTORY_KEEP_ALL`), ältere werden auf die letzte
+Version je Tag reduziert, nach einem Jahr (`KR_HISTORY_KEEP_DAILY`) auf die letzte
+je Woche. Immer erhalten bleiben die neueste gespeicherte Version einer Seite,
+jede Version mit einem anderen Titel als die vorige (frühere Titel braucht die
+Anzeige von Linktexten nach dem Umbenennen) und der ganze Verlauf gelöschter
+Seiten, den der Papierkorb mit der Seite entfernt. Mit den Versionen gehen ihre
+erfassten Labels. Entfernte Versionen lassen sich nicht wiederherstellen;
+`KR_HISTORY_KEEP_ALL=0` behält alle Versionen.
+
 ## Versionen vergleichen
 
 **History → Compare with current** vergleicht einen gespeicherten Stand mit der

@@ -113,6 +113,8 @@ Beim direkten JAR-Start außerdem `KR_STORAGE_DRIVER=file` und ein persistentes
 | `KR_PUBLIC_URL` | Optional, empfohlen sobald der MCP-Server eingeschaltet ist: öffentliche HTTPS-Origin, die als Aussteller und Zielgruppe der OAuth-Tokens dient (siehe [mcp.md](mcp.md)); auch für die Passwort-Wiederherstellung |
 | `KR_DRAWIO_URL` | Optional, Standard `https://embed.diagrams.net`: Adresse des draw.io-Editors für Diagramme (nur HTTPS, HTTP nur für localhost). Der Browser lädt den Editor von dort; die Diagramme bleiben im Browser, bis sie als PNG-Anhang gespeichert werden. Leer blendet Diagramme aus; ein eigener draw.io-Server (z. B. das Image `jgraph/drawio`) vermeidet fremde Dienste |
 | `KR_TRASH_RETENTION` | Optional, Standard `30d`: so lange bleiben gelöschte Seiten im Papierkorb ihres Space; `0` löscht nie automatisch |
+| `KR_HISTORY_KEEP_ALL` | Optional, Standard `30d`: so lange bleiben alle Versionen einer Seite; ältere dünnt ein Job alle sechs Stunden auf die letzte Version je Tag aus. Die neueste Version, Titeländerungen und Versionen gelöschter Seiten bleiben immer; `0` schaltet das Ausdünnen ab |
+| `KR_HISTORY_KEEP_DAILY` | Optional, Standard `365d`: bis zu diesem Alter bleibt eine Version je Tag, danach eine je Woche |
 
 root und identische Benutzernamen für beide Aufgaben werden abgelehnt. Die
 Anwendung prüft fehlende Einstellungen früh, ohne deren Werte auszugeben. Im
