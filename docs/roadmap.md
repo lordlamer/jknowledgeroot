@@ -2142,7 +2142,16 @@ vorläufiger Gewichtung.
   Wiederherstellen, Beobachtungen über MCP, `user.timezone` (R66);
   RP-initiated Logout und Profilabgleich bei jeder Anmeldung (R64);
   Ausdünnen von Versionen, da Autosave die Versionstabelle schneller
-  füllt (R62).
+  füllt (R62). Erledigt: Erwähnungen (#352 mit #353, 19. Dezember 2026):
+  Vorschläge nach `@` im Kommentarfeld und im Seiteneditor (aktive Leser der
+  Seite, Suche nach Login und Name, ohne Mailadresse und ID, Endpunkt
+  `/ui/page/{id}/mention-suggestions` nur für angemeldete Leser); Erwähnung im
+  Editor als eigener Knoten `<span class="kr-mention" data-mention>`, vom
+  Sanitizer nur mit gültigem Login durchgelassen; beim Veröffentlichen werden
+  nur neu erwähnte Leser benachrichtigt (Art `page-mention`, Absatz als
+  Auszug, `PagePublished` trägt den vorher sichtbaren Inhalt); Hervorhebung
+  in Seitenansicht, Editor und Kommentaren. Grenzen: neue Hauptseiten ohne
+  Vorschläge; Markdown (MCP) macht aus Erwähnungen einfachen Text.
 - **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
   htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
   6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
@@ -2150,7 +2159,13 @@ vorläufiger Gewichtung.
   (`htmx.config.noSwap`), Editoren werden vor jedem ersetzenden Tausch
   abgebaut, `HX-Trigger` für Seitenbaum und Favoriten wird am `document`
   empfangen; `ApplicationSmokeIT` prüft Zurück/Vorwärts und Favoriten.
-  Offen bleibt Trivy 0.74.0 → 0.77.0 im Image-Audit. Offene
+  Offen bleibt Trivy 0.74.0 → 0.77.0 im Image-Audit. Basisimages
+  (#354, #355, 19. Dezember 2026): Nach apt, glibc und shadow spielen beide
+  Images beim Bauen alle Updates aus den Ubuntu-Quellen ein, statt
+  Paketversionen festzuschreiben (MariaDB-Pakete bleiben beim Digest); das
+  Container-Audit blockiert auf `master`, Release-Branches, Tags, im täglichen
+  Lauf und in PRs, die Images oder Audit ändern, in anderen PRs warnt es nur
+  ([image-security.md](image-security.md)). Offene
   Patch-Updates (Stand 13. Dezember 2026): Bouncy Castle 1.86 → 1.87
   (#327, #330) und Playwright 1.65.0 → 1.65.2 (#329); diese können vorab
   auf `master` gehen. Erledigt: `.github/dependabot.yml` überwacht neben
