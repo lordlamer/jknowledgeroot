@@ -1,13 +1,12 @@
 FROM eclipse-temurin:25.0.4.1_1-jre-noble@sha256:ce8543ddd3070ccbeaac2106a74c9387ddeb8d47a1c43348345715c1ef245c7f
-# The pinned Temurin digest (17 October 2026) ships JRE 25.0.4.1+1 together with the
-# Ubuntu glibc 2.39-0ubuntu8.9 and openssl 3.0.13-0ubuntu3.16 fixes; the earlier
-# archive download and targeted package upgrades are therefore no longer needed.
-# Ubuntu CVE-2026-109518 (HIGH, apt 2.8.3): no Temurin build carries apt 2.8.4ubuntu0.1 yet.
-# Ubuntu CVE-2026-136270 (HIGH, glibc 2.39-0ubuntu8.9): the pinned Temurin digest still ships it; fixed in 2.39-0ubuntu8.13.
-# Remove this layer once a verified Temurin digest includes those versions.
-RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade \
-        apt=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 \
-        libc-bin=2.39-0ubuntu8.13 libc6=2.39-0ubuntu8.13 locales=2.39-0ubuntu8.13 \
+# The pinned Temurin digest (17 October 2026) ships JRE 25.0.4.1+1.
+# Ubuntu security fixes reach the image with every build: the base digest stays pinned, but
+# all pending updates from the Ubuntu archive are applied on top (roadmap 1.3). Only the Ubuntu
+# sources are read, so packages from other vendor repositories keep the versions of the base image.
+# The container audit lists every installed package version as release evidence.
+RUN export DEBIAN_FRONTEND=noninteractive && apt-get update -o Dir::Etc::SourceList=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::SourceParts=- \
+    && apt-get upgrade -y --no-install-recommends \
+        -o Dir::Etc::SourceList=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::SourceParts=- \
     && rm -rf /var/lib/apt/lists/*
 RUN java -version
 # Pages and attachments are rendered in the browser; the server does not render fonts.

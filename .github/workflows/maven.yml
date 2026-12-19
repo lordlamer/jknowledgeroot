@@ -5,6 +5,10 @@ on:
     tags: ['v*']
   pull_request:
     branches: [master, 'release/**']
+  # Daily: new Ubuntu findings show up here (and fail this run) without holding up pull requests.
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -37,6 +41,19 @@ jobs:
           cache: maven
       - name: Verify JDK security baseline
         run: grep -Fx 'JAVA_RUNTIME_VERSION="25.0.4.1+1-LTS"' "$JAVA_HOME/release"
+      - name: Decide whether the container audit blocks
+        # Findings in the base images are unrelated to most pull requests: there the audit only warns. It blocks on
+        # master, release branches, tags, the daily run and pull requests that change the images or the audit itself.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          advisory=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet "origin/$BASE_REF...HEAD" -- \
+              Dockerfile deploy/Dockerfile.database scripts/audit-image.mjs scripts/image-audit-policy.mjs .github/workflows/maven.yml; then
+            advisory=true
+          fi
+          echo "KR_AUDIT_ADVISORY=$advisory" >> "$GITHUB_ENV"
+          echo "Container audit advisory: $advisory"
       - name: Install Chromium system dependencies
         run: sh ./mvnw -B --no-transfer-progress org.codehaus.mojo:exec-maven-plugin:3.5.0:exec -Dexec.executable=java -Dexec.classpathScope=test '-Dexec.args=-classpath %classpath com.microsoft.playwright.CLI install-deps chromium'
       - name: Verify application and build container
@@ -99,8 +116,17 @@ jobs:
       - name: Record artifact identity and validate version agreement
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-        run: target/frontend/node/node scripts/release-metadata.mjs knowledgeroot:verified knowledgeroot:database-verified --with-audits
+        run: |
+          # An advisory audit with findings leaves the build without verified audits; release assets are then skipped.
+          if [ "$(jq -r .passed target/image-audit-summary.json)" = true ] && [ "$(jq -r .passed target/database-image-audit-summary.json)" = true ]; then
+            target/frontend/node/node scripts/release-metadata.mjs knowledgeroot:verified knowledgeroot:database-verified --with-audits
+            echo "KR_AUDITS_PASSED=true" >> "$GITHUB_ENV"
+          else
+            test "$KR_AUDIT_ADVISORY" = true
+            target/frontend/node/node scripts/release-metadata.mjs knowledgeroot:verified knowledgeroot:database-verified
+          fi
       - name: Assemble release assets from the verified manifest
+        if: env.KR_AUDITS_PASSED == 'true'
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
         run: |
