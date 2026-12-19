@@ -6,7 +6,8 @@
 </head>
 <body>
 <!-- Same full-width editing layout as page/edit (.kr-edit-view in layout.css). -->
-<form class="kr-edit-view" hx-post="/ui/page/new" hx-target="#content">
+<form class="kr-edit-view" hx-post="/ui/page/new" hx-target="#content"
+      th:attr="data-mention-url=${page != null ? '/ui/page/' + page.getPageId() + '/mention-suggestions' : null}">
     <h1 class="visually-hidden" th:text="#{page.new.heading}">New page</h1>
 
     <div class="kr-edit-bar">

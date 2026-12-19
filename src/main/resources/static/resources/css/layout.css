@@ -1213,6 +1213,16 @@ body.kr-dark .kr-request-error { background: #3a1e1e; border-color: #5a2d2d; col
     display: flex;
     justify-content: flex-end;
 }
+/* Mentions of users in pages and comments (roadmap 1.3). */
+.kr-mention {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--kr-accent-soft);
+    color: var(--kr-accent-ink);
+    font-weight: 600;
+    white-space: nowrap;
+}
 /* Mention suggestions below the comment field (roadmap 1.3). */
 .kr-c-composer-body {
     position: relative;
