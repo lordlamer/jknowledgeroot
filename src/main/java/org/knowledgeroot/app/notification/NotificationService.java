@@ -47,9 +47,16 @@ public class NotificationService {
     public static final String PUBLISHED = "published";
     public static final String COMMENT = "comment";
     public static final String MENTION = "mention";
+    /** A mention in the content of a page, told when the page is published (roadmap 1.3). */
+    public static final String PAGE_MENTION = "page-mention";
     public static final String MOVED = "moved";
     public static final int PAGE_SIZE = 50;
     static final int MAX_MENTIONS = 20;
+    /** At most this many users are offered while typing {@code @}; more are read to make up for those who may not read the page. */
+    static final int MENTION_SUGGESTIONS = 8;
+    static final int MENTION_SCAN = 50;
+    /** A login that {@link #mentions} recognises completely: no trailing dot, dash or underscore. */
+    private static final Pattern MENTIONABLE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]");
     static final int EXCERPT = 200;
     /** {@code @login} not glued to a word; logins allow letters, digits, dots, underscores and dashes. */
     private static final Pattern MENTION_PATTERN = Pattern.compile("(?<![\\w.@/-])@([A-Za-z0-9][A-Za-z0-9._-]{1,63})");
@@ -149,8 +156,18 @@ public class NotificationService {
         Page page = page(event.pageId());
         if (page == null) return;
         String actor = login(event.actorId());
+        Set<Integer> told = new LinkedHashSet<>();
+        // Only mentions that are new in this version: republishing a page does not repeat them.
+        var before = new java.util.HashSet<>(PageMentions.logins(event.previousContent(), Integer.MAX_VALUE));
+        var added = PageMentions.logins(page.getContent(), MAX_MENTIONS).stream().filter(name -> !before.contains(name)).toList();
+        for (Recipient mentioned : notifications.byLogins(added)) {
+            if (event.actorId() != null && mentioned.id() == event.actorId()) continue;
+            if (!canRead(mentioned.id(), page) || !notifications.preference(mentioned.id()).mentions()) continue;
+            told.add(mentioned.id());
+            notify(mentioned.id(), PAGE_MENTION, page, event.actorId(), actor, excerpt(PageMentions.context(page.getContent(), mentioned.login())));
+        }
         for (int user : watches.watchersOf(page.getPageId().value(), page.getSpaceId(), event.actorId())) {
-            if (!canRead(user, page)) continue;
+            if (told.contains(user) || !canRead(user, page)) continue;
             notify(user, PUBLISHED, page, event.actorId(), actor, null);
         }
     }
@@ -193,6 +210,22 @@ public class NotificationService {
             if (!canRead(user, page)) continue;
             notify(user, MOVED, page, event.actorId(), actor, destination);
         }
+    }
+
+    /**
+     * Users to offer after {@code @} in a comment on {@code pageId}: active, allowed to read the page, not the viewer,
+     * and with a login a mention can name. Empty when the page does not exist.
+     */
+    public List<NotificationRepository.MentionCandidate> mentionSuggestions(PageId pageId, String query, int viewerId) {
+        Page page = page(pageId);
+        if (page == null) return List.of();
+        String term = query == null ? "" : query.strip();
+        if (term.startsWith("@")) term = term.substring(1);
+        if (term.length() > 64) term = term.substring(0, 64);
+        return notifications.mentionCandidates(term, MENTION_SCAN).stream()
+                .filter(user -> user.id() != viewerId && MENTIONABLE.matcher(user.login()).matches() && canRead(user.id(), page))
+                .limit(MENTION_SUGGESTIONS)
+                .toList();
     }
 
     /** Logins mentioned as {@code @login}, in order, without duplicates and at most {@link #MAX_MENTIONS}. */
@@ -254,12 +287,12 @@ public class NotificationService {
         String actor = actor(entry, locale);
         String subject = switch (entry.kind()) {
             case COMMENT -> messages.get(locale, "mail.notification.subject.comment", entry.pageName());
-            case MENTION -> messages.get(locale, "mail.notification.subject.mention", actor, entry.pageName());
+            case MENTION, PAGE_MENTION -> messages.get(locale, "mail.notification.subject.mention", actor, entry.pageName());
             case MOVED -> messages.get(locale, "mail.notification.subject.moved", entry.pageName());
             default -> messages.get(locale, "mail.notification.subject.published", entry.pageName());
         };
         var body = new StringBuilder(line(entry, locale)).append("\n\n");
-        if ((COMMENT.equals(entry.kind()) || MENTION.equals(entry.kind())) && entry.detail() != null) body.append(entry.detail()).append("\n\n");
+        if ((COMMENT.equals(entry.kind()) || MENTION.equals(entry.kind()) || PAGE_MENTION.equals(entry.kind())) && entry.detail() != null) body.append(entry.detail()).append("\n\n");
         if (entry.pageId() != null) body.append(messages.get(locale, "mail.notification.link", settings.pageUrl(entry.pageId()))).append("\n\n");
         body.append(messages.get(locale, "mail.notification.footer", settings.getPublicUrl() + "/profile"));
         mails.enqueue(recipient.id(), settings.getFrom(), email, subject, body.toString());
@@ -314,6 +347,7 @@ public class NotificationService {
         return switch (entry.kind()) {
             case COMMENT -> messages.get(locale, "notification.comment", actor, entry.pageName());
             case MENTION -> messages.get(locale, "notification.mention", actor, entry.pageName());
+            case PAGE_MENTION -> messages.get(locale, "notification.page-mention", actor, entry.pageName());
             case MOVED -> messages.get(locale, "notification.moved", actor, entry.pageName(), destination(entry, locale));
             default -> messages.get(locale, "notification.published", actor, entry.pageName());
         };

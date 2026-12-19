@@ -85,6 +85,7 @@ public class WebSecurityConfig {
                     // Comments — anyone may read, only authenticated users may post or delete.
                     auth.requestMatchers(HttpMethod.POST,   "/ui/page/*/comments").hasAnyRole("USER", "ADMIN");
                     auth.requestMatchers(HttpMethod.DELETE, "/ui/page/*/comments/**").hasAnyRole("USER", "ADMIN");
+                    auth.requestMatchers(HttpMethod.GET,    "/ui/page/*/mention-suggestions").hasAnyRole("USER", "ADMIN");
 
                     auth.requestMatchers(
                             "/",

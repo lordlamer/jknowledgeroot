@@ -65,6 +65,18 @@ class SanitizerTest {
     }
 
     @Test
+    void keepsMentionsOfUsersOnly() {
+        String mention = "<p>Hi <span class=\"kr-mention\" data-mention=\"ada.lovelace\">@ada.lovelace</span></p>";
+        // The sanitizer writes "@" as "&#64;", which reads the same.
+        assertEquals(mention, Sanitizer.sanitize(mention).replace("&#64;", "@"));
+        // Other classes and values that are no login are dropped; the text stays.
+        String forged = Sanitizer.sanitize("<span class=\"evil\" data-mention=\"a b\">x</span><span data-mention=\"ok.\">@ok.</span>");
+        assertFalse(forged.contains("evil") || forged.contains("data-mention"), forged);
+        assertTrue(forged.contains("x") && forged.contains("&#64;ok."), forged);
+        assertEquals("Hi @ada.lovelace", org.knowledgeroot.app.mcp.McpMarkdown.toMarkdown(mention));
+    }
+
+    @Test
     void sanitize() {
         String input = "<script>alert('hello')</script>test";
         String expected = "test";

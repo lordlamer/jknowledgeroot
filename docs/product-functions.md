@@ -419,6 +419,27 @@ nur diese Seite, wer einen Space beobachtet, alle Seiten darin. Eine Erwähnung
 Beobachtung. Der Auslöser selbst wird nie benachrichtigt, und wer die Seite
 nicht lesen darf, erfährt nichts von ihr.
 
+Beim Tippen von `@` im Kommentarfeld schlägt Knowledgeroot passende Benutzer
+vor, gesucht nach Login und Namen (nicht nach der Mailadresse). Angeboten
+werden nur aktive Konten, die die Seite lesen dürfen, ohne einen selbst, höchstens
+acht auf einmal. Pfeiltasten wählen, Enter oder Tab übernimmt `@login`, Escape
+schließt die Liste; ein Klick auf einen Vorschlag geht auch. Die Vorschläge
+fragt die Oberfläche unter `/ui/page/{id}/mention-suggestions?q=` ab, nur für
+angemeldete Leser der Seite.
+
+Auch im Seiteneditor öffnet `@` dieselben Vorschläge (bei einer neuen Unterseite
+die Leser der Elternseite). Die gewählte Person steht dann als hervorgehobene
+Erwähnung im Text und wird als Ganzes gelöscht; gespeichert wird sie als
+`<span class="kr-mention" data-mention="login">@login</span>`, so kann auch die
+Client-API Erwähnungen schreiben; als Markdown (MCP, Markdown-Export) wird daraus
+einfacher Text `@login`, der beim Zurückschreiben keine Erwähnung mehr ist. Beim Veröffentlichen erfahren nur
+neu erwähnte Personen davon (Art `page-mention`, mit dem Absatz der
+Erwähnung): wer schon in der vorigen Version erwähnt war, wird nicht erneut
+benachrichtigt, und `@` als einfacher Text, etwa in Codeblöcken, zählt nicht. Es
+gelten dieselben Regeln wie in Kommentaren: Leserecht, eigene Erwähnungen
+zählen nicht, die Einstellung „Erwähnungen“ im Profil. In Kommentaren ist
+`@login` ebenfalls hervorgehoben.
+
 Jede Benachrichtigung landet im Verlauf unter der Glocke in der Kopfzeile;
 die Zahl daran nennt die ungelesenen Einträge, das Öffnen der Seite
 „Notifications“ markiert sie als gelesen. Dort stehen auch die beobachteten
