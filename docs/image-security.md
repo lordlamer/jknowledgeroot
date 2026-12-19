@@ -67,6 +67,16 @@ bei Fehlern als `container-os-audit` für 14 Tage abgelegt; bei Tags sind sie zu
 Teil des geprüften Release-Artefakts. Diese Aufbewahrung ersetzt kein dauerhaftes
 Release-Archiv. Scanfehler werden nicht mit `continue-on-error` übergangen.
 
+**Wann das Audit blockiert (Roadmap 1.3):** auf `master`, Release-Branches, Tags,
+im täglichen Lauf (`schedule`, 04:17 UTC, auch manuell über `workflow_dispatch`)
+und in Pull Requests, die `Dockerfile`, `deploy/Dockerfile.database`, das
+Audit-Skript, die Freigaberegel oder den Workflow ändern. In allen anderen Pull
+Requests setzt die CI `KR_AUDIT_ADVISORY=true`: Funde erscheinen als Warnung am
+Lauf, der Schritt schlägt nicht fehl. Die Zusammenfassung sagt weiter FAIL, der
+Build zeichnet dann keine verifizierten Audits auf (`release-metadata.mjs` ohne
+`--with-audits`) und stellt keine Release-Assets zusammen. Neue Funde aus Ubuntu
+fallen damit im täglichen Lauf auf, statt fremde Pull Requests aufzuhalten.
+
 ## Grenzen
 
 Geprüft werden OS-Pakete des Anwendungs- und Referenzdatenbankimages anhand der vom Scanner unterstützten
@@ -272,6 +282,27 @@ Schicht wieder, sobald ein geprüfter Hersteller-Digest die Version enthält.
 Ergebnis des lokalen Scans mit dem gepinnten Trivy: App-Image **105 Pakete,
 keine blockierenden Funde**, Datenbankimage **149 Pakete, keine blockierenden
 Funde**; `dpkg-query` bestätigt `2.39-0ubuntu8.13` in beiden Images.
+
+## Ubuntu-Updates beim Bauen (19. Dezember 2026)
+
+Am 19. Dezember 2026 blockierte CVE-2026-150246 (HIGH) in `login` und `passwd`
+(`1:4.13+dfsg1-4ubuntu3.2`, Korrektur `…ubuntu3.4`) beide Images, nach apt (R60)
+und glibc der dritte Fall, in dem Ubuntu die Korrektur schon hatte, die gepinnten
+Hersteller-Digests aber nicht. Statt einzelne Versionen festzuschreiben, spielen
+beide Dockerfiles seither beim Bauen alle Updates aus den Ubuntu-Quellen ein
+(`apt-get upgrade` nur mit `/etc/apt/sources.list.d/ubuntu.sources`). Pakete aus
+anderen Herstellerquellen, im Datenbankimage die MariaDB-Pakete, behalten die
+Version des gepinnten Digests; `release-metadata.mjs` prüft weiter MariaDB
+12.3.3. Die feste glibc-Erwartung entfällt, die Version steht weiter im Manifest.
+
+Folge: Zwei Builds desselben Commits können sich in Ubuntu-Paketversionen
+unterscheiden. Welche Versionen ein Image enthält, belegt der Trivy-Bericht mit
+vollständigem Paketbestand, der jedem Release beiliegt. Lokal kann der
+Docker-Cache eine ältere Update-Schicht wiederverwenden; die CI baut ohne Cache.
+
+Ergebnis des lokalen Scans: App-Image **105 Pakete**, Datenbankimage **149
+Pakete**, jeweils **keine blockierenden Funde**; MariaDB `12.3.3`, apt
+`2.8.4ubuntu0.1`, glibc `2.39-0ubuntu8.13`, shadow `1:4.13+dfsg1-4ubuntu3.4`.
 
 ## Datenbankbewertung und entbehrliche Pakete (R20)
 

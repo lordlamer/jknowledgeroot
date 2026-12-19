@@ -48,8 +48,14 @@ try {
     imageLabels:inspected.Config.Labels, archiveSha256, reportSha256, database:dbMetadata, ...assessment};
   writeFileSync(join('target', reportPrefix + '-summary.json'), JSON.stringify(summary, null, 2) + '\n');
   console.log(`Container OS audit: ${summary.packages} packages; ${summary.blockers.length} blocking findings; ${summary.passed ? 'PASS' : 'FAIL'}.`);
-  for (const finding of summary.blockers) console.error(`${finding.severity}: ${finding.id} (${finding.package})`);
-  if (!summary.passed) process.exitCode = 1;
+  // KR_AUDIT_ADVISORY=true (pull requests that do not change the images): findings are reported as warnings and
+  // the step passes; the summary still says FAIL, so these images never count as verified release evidence.
+  const advisory = process.env.KR_AUDIT_ADVISORY === 'true';
+  for (const finding of summary.blockers) {
+    const line = `${finding.severity}: ${finding.id} (${finding.package})`;
+    console.error(advisory && process.env.GITHUB_ACTIONS ? `::warning title=Container OS audit::${line} in the base image` : line);
+  }
+  if (!summary.passed) process.exitCode = advisory ? 0 : 1;
 } finally {
   // A killed Docker client does not necessarily stop its container.
   try { execFileSync('docker', ['rm', '--force', containerName], {stdio:'ignore', timeout:30_000}); } catch {}

@@ -1,18 +1,16 @@
 FROM mariadb:12.3.3@sha256:99c125f103f5d081ebbc9ffe064e63daf7f688ac33a5f7f29af2d7260a96debf
-# The pinned MariaDB digest (17 October 2026) already contains the Ubuntu glibc
-# 2.39-0ubuntu8.9, openssl 3.0.13-0ubuntu3.16, Perl and DBI fixes; keep the server
+# The pinned MariaDB digest (17 October 2026) ships MariaDB 12.3.3; keep the server
 # and its entrypoint intact.
 # This deployment uses preinstalled package keyrings and does not invoke GPG.
 # Keep gpgv and the installed keyring for APT signature verification.
 # Do not autoremove MariaDB's Perl, networking or other runtime dependencies.
-# Ubuntu CVE-2026-109518 (HIGH, apt 2.8.3): no MariaDB build carries apt 2.8.4ubuntu0.1 yet.
-# Ubuntu CVE-2026-136270 (HIGH, glibc 2.39-0ubuntu8.9): the pinned MariaDB digest still ships it; fixed in 2.39-0ubuntu8.13.
-# Ubuntu CVE-2026-150246 (HIGH, shadow login/passwd 1:4.13+dfsg1-4ubuntu3.2): fixed in 1:4.13+dfsg1-4ubuntu3.4.
-# Remove this layer once a verified MariaDB digest includes those versions.
-RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade \
-        apt=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 \
-        libc-bin=2.39-0ubuntu8.13 libc6=2.39-0ubuntu8.13 \
-        login=1:4.13+dfsg1-4ubuntu3.4 passwd=1:4.13+dfsg1-4ubuntu3.4 \
+# Ubuntu security fixes reach the image with every build: the base digest stays pinned, but
+# all pending updates from the Ubuntu archive are applied on top (roadmap 1.3). Only the Ubuntu
+# sources are read, so packages from other vendor repositories keep the versions of the base image.
+# The container audit lists every installed package version as release evidence.
+RUN export DEBIAN_FRONTEND=noninteractive && apt-get update -o Dir::Etc::SourceList=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::SourceParts=- \
+    && apt-get upgrade -y --no-install-recommends \
+        -o Dir::Etc::SourceList=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::SourceParts=- \
     && rm -rf /var/lib/apt/lists/*
 RUN apt-get purge -y gpg libsqlite3-0
 ARG BUILD_VERSION=1.3.0-SNAPSHOT
