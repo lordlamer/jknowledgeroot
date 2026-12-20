@@ -85,6 +85,8 @@ class LiveProvider {
       if (this.destroyed) return;
       if (event.code === 4403) this.callbacks.status('lost');
       else if (event.code === 4409) this.callbacks.status('cleared');
+      // Another instance holds the live session of this page: no retry, the working copy takes over.
+      else if (event.code === 4503) this.callbacks.status('elsewhere');
       else if (this.attempts < 5) {
         this.attempts += 1;
         this.callbacks.status('connecting');
@@ -331,6 +333,7 @@ function initialize(root) {
                 ? t('collab.live-with', 'Live editing with')
                 : t('collab.live', 'Live editing on. You are the only editor right now.')))
               : state === 'connecting' ? t('collab.connecting', 'Connecting live editing…')
+              : state === 'elsewhere' ? t('collab.elsewhere', 'This page is edited live on another server. Changes are saved as a working copy.')
               : (state === 'lost' || state === 'cleared') ? t('collab.ended', 'Live editing ended.')
               : t('collab.offline', 'Live editing unavailable. Changes are still saved as a working copy.');
             if (state === 'live') renderPeers();
@@ -345,7 +348,7 @@ function initialize(root) {
               { label: t('collab.reload', 'Reload editor'), run: reload });
           }
           // Without a live session the editor still has to open, from the working copy in the form.
-          if ((state === 'offline' || state === 'lost' || state === 'cleared') && !editor) createEditor(false);
+          if ((state === 'offline' || state === 'elsewhere' || state === 'lost' || state === 'cleared') && !editor) createEditor(false);
         };
         provider = new LiveProvider(url, ydoc, {
           status,

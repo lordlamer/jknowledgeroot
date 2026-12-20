@@ -46,6 +46,7 @@ services:
       KR_TRASH_RETENTION: ${KR_TRASH_RETENTION:-30d}
       KR_HISTORY_KEEP_ALL: ${KR_HISTORY_KEEP_ALL:-30d}
       KR_HISTORY_KEEP_DAILY: ${KR_HISTORY_KEEP_DAILY:-365d}
+      KR_INSTANCE_ID: ${KR_INSTANCE_ID:-}
     depends_on:
       database: {condition: service_healthy}
     ports:

@@ -29,15 +29,19 @@ public class MailQueue {
     public static final int MAX_ATTEMPTS = 8;
     public static final int SENT_RETENTION_DAYS = 30;
     private static final int BATCH = 20;
+    /** How long a claimed mail stays with the instance sending it; far above any SMTP timeout. */
+    private static final int CLAIM_MINUTES = 10;
     private static final String COLUMNS = "id, user_id, sender, recipient, subject, body, create_date, next_attempt, attempts, last_error, sent_date";
     private final JdbcClient jdbc;
     private final ObjectProvider<JavaMailSender> sender;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("mail-queue-", 0).factory());
     private final AtomicBoolean scheduled = new AtomicBoolean();
 
-    public MailQueue(JdbcClient jdbc, ObjectProvider<JavaMailSender> sender) {
+    public MailQueue(JdbcClient jdbc, ObjectProvider<JavaMailSender> sender, org.knowledgeroot.app.cluster.ClusterLease leases) {
         this.jdbc = jdbc;
         this.sender = sender;
+        this.leases = leases;
     }
 
     /** A queued mail; {@code status} is pending, failed or sent. */
@@ -100,6 +104,7 @@ public class MailQueue {
 
     @Scheduled(initialDelayString = "PT10M", fixedDelayString = "PT6H")
     public void cleanup() {
+        if (!leases.leads("mail-cleanup", java.time.Duration.parse("PT6H"))) return;
         int removed = jdbc.sql("DELETE FROM mail_queue WHERE sent_date IS NOT NULL AND sent_date < ?")
                 .param(LocalDateTime.now().minusDays(SENT_RETENTION_DAYS)).update();
         if (removed > 0) log.info("Removed {} sent mails older than {} days from the queue", removed, SENT_RETENTION_DAYS);
@@ -112,12 +117,21 @@ public class MailQueue {
                 List<Mail> due = jdbc.sql("SELECT " + COLUMNS + " FROM mail_queue WHERE sent_date IS NULL AND attempts < :max AND next_attempt <= :now ORDER BY id LIMIT " + BATCH)
                         .param("max", MAX_ATTEMPTS).param("now", LocalDateTime.now()).query(MailQueue::mail).list();
                 if (due.isEmpty()) return;
-                for (Mail mail : due) deliver(mail);
+                for (Mail mail : due) if (claim(mail)) deliver(mail);
                 if (due.size() < BATCH) return;
             }
         } catch (RuntimeException e) {
             log.warn("Mail queue worker stopped this round: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Takes a due mail for this instance (roadmap 1.3): the attempt time moves ahead by the claim period, but only
+     * if no other instance has moved it since this one read it. Only the instance whose update hits the row sends.
+     */
+    private boolean claim(Mail mail) {
+        return jdbc.sql("UPDATE mail_queue SET next_attempt = ? WHERE id = ? AND sent_date IS NULL AND next_attempt = ?")
+                .params(LocalDateTime.now().plusMinutes(CLAIM_MINUTES), mail.id(), mail.nextAttempt()).update() == 1;
     }
 
     private void deliver(Mail mail) {

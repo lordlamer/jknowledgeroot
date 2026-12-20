@@ -28,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class LiveCollaborationIntegrationTest extends McpTestSupport {
     @Autowired CollaborationHandler handler;
+    @Autowired org.knowledgeroot.app.cluster.ClusterLease leases;
+    @Autowired javax.sql.DataSource dataSource;
 
     /** Frames and close events of one socket, in arrival order. */
     static class Peer implements WebSocket.Listener {
@@ -220,5 +222,38 @@ class LiveCollaborationIntegrationTest extends McpTestSupport {
         assertEquals(4403, waiting.closed());
         assertEquals(0, handler.openSessions(pageId));
         assertEquals(List.of(), jdbc.queryForList("SELECT id FROM page_collab_update WHERE page_id=?", Long.class, pageId));
+    }
+
+    @Test void leasesKeepJobsAndLiveRoomsOnOneInstanceAtATime() throws Exception {
+        var other = new org.knowledgeroot.app.cluster.ClusterLease(dataSource, "other-instance");
+        String job = "job:test-" + pageId;
+        var minute = java.time.Duration.ofMinutes(1);
+        assertTrue(leases.acquire(job, minute));
+        assertTrue(leases.acquire(job, minute), "the holder renews its lease");
+        assertFalse(other.acquire(job, minute), "a running lease stays with its holder");
+        jdbc.update("UPDATE cluster_lease SET expires = NOW(3) - INTERVAL 1 SECOND WHERE name=?", job);
+        assertTrue(other.acquire(job, minute), "an expired lease moves on");
+        assertFalse(leases.acquire(job, minute));
+        other.release(job);
+        assertTrue(leases.acquire(job, minute), "a released lease is free at once");
+        leases.release(job);
+
+        // Another instance edits the page live: this one refuses the socket, the editor falls back to the working copy.
+        String room = "collab:page:" + pageId;
+        assertTrue(other.acquire(room, minute));
+        var client = signedIn(editor);
+        var refused = open(client, pageId, base());
+        assertEquals(4503, refused.closed());
+        assertEquals(0, handler.openSessions(pageId));
+        // Once that lease has expired, the room comes here, and it is freed when the last editor leaves.
+        jdbc.update("UPDATE cluster_lease SET expires = NOW(3) - INTERVAL 1 SECOND WHERE name=?", room);
+        var peer = open(client, pageId, base());
+        assertEquals(CollaborationHandler.READY, peer.frame()[0]);
+        assertEquals(leases.instance(), jdbc.queryForObject("SELECT holder FROM cluster_lease WHERE name=?", String.class, room));
+        assertFalse(other.acquire(room, minute));
+        peer.socket.sendClose(WebSocket.NORMAL_CLOSURE, "bye").join();
+        for (int i = 0; i < 100 && handler.openSessions(pageId) > 0; i++) Thread.sleep(50);
+        for (int i = 0; i < 100 && jdbc.queryForObject("SELECT COUNT(*) FROM cluster_lease WHERE name=?", Integer.class, room) > 0; i++) Thread.sleep(50);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM cluster_lease WHERE name=?", Integer.class, room));
     }
 }

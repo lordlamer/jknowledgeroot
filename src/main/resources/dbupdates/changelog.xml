@@ -146,4 +146,8 @@
         <sqlFile path="changes/1.0.26-page-links-and-trash.mariadb.sql"
                  relativeToChangelogFile="true" encoding="UTF-8" splitStatements="true" stripComments="true"/>
     </changeSet>
+    <changeSet id="1.0.27-cluster-lease" author="knowledgeroot" dbms="mariadb">
+        <sqlFile path="changes/1.0.27-cluster-lease.mariadb.sql"
+                 relativeToChangelogFile="true" encoding="UTF-8" splitStatements="true" stripComments="true"/>
+    </changeSet>
 </databaseChangeLog>
