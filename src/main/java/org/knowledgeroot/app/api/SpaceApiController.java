@@ -49,6 +49,34 @@ class SpaceApiController {
         return templates.listForSpace(id).stream().map(ApiModels.Template::of).toList();
     }
 
+    /** Adds a template to the space; space administrators only (roadmap 1.3). */
+    @PostMapping("/spaces/{id}/templates")
+    @ResponseStatus(HttpStatus.CREATED)
+    ApiModels.Template createTemplate(@PathVariable int id, @RequestBody ApiModels.TemplateInput input) {
+        api.requireUser();
+        return ApiModels.Template.of(templates.create(id, input.name(), input.content(), input.labels()));
+    }
+
+    /** One template; needs the view level on its space. */
+    @GetMapping("/templates/{id}")
+    ApiModels.Template template(@PathVariable int id) {
+        return ApiModels.Template.of(templates.template(id));
+    }
+
+    /** Replaces name, content and labels of a template; space administrators only (roadmap 1.3). */
+    @PutMapping("/templates/{id}")
+    ApiModels.Template updateTemplate(@PathVariable int id, @RequestBody ApiModels.TemplateInput input) {
+        api.requireUser();
+        return ApiModels.Template.of(templates.update(id, input.name(), input.content(), input.labels()));
+    }
+
+    @DeleteMapping("/templates/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteTemplate(@PathVariable int id) {
+        api.requireUser();
+        templates.delete(id);
+    }
+
     /** Remembers the space for the session, like the switcher in the web sidebar. */
     @PostMapping("/spaces/{id}/open")
     ApiModels.SpaceInfo open(@PathVariable int id) {

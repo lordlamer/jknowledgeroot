@@ -90,6 +90,7 @@ Schreibend (Scope `mcp:write`):
 | `move_page(id, parent, revision, space?)` | Verschieben unter eine Seite oder auf die oberste Ebene eines Space |
 | `upload_attachment(page, name, text?, base64?, type?)` | Anhang anlegen: Text als UTF-8 oder Binärdaten als Base64, Medientyp optional (sonst aus der Endung); dieselben Größen- und Namensprüfungen wie im Browser (R65) |
 | `delete_attachment(id)` | Anhang entfernen |
+| `create_template(name, content, space?, labels?, format?)`, `update_template(id, name?, content?, labels?, format?)`, `delete_template(id)` | Seitenvorlagen eines Space verwalten, nur für Space-Verwalter (Roadmap 1.3); ausgelassene Felder bleiben, `labels` ersetzt die ganze Liste; die Prompts `template_<id>` folgen sofort |
 
 Inhalte sind standardmäßig Markdown: Beim Lesen wird das gespeicherte HTML
 in Markdown umgewandelt (flexmark), beim Schreiben Markdown in HTML; mit
