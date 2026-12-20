@@ -2157,6 +2157,19 @@ vorläufiger Gewichtung.
   bleiben alle (`KR_HISTORY_KEEP_ALL`), ältere auf die letzte je Tag, nach einem
   Jahr (`KR_HISTORY_KEEP_DAILY`) auf die letzte je Woche; neueste Version,
   Titeländerungen und gelöschte Seiten bleiben immer, `0` schaltet ab.
+  Erledigt: Benachrichtigung bei Löschen und Wiederherstellen, Beobachtungen
+  über MCP (#357, 20. Dezember 2026): Beobachter der Seite, mitgelöschter
+  Unterseiten und des Space erfahren vom Löschen (ohne Link) und vom
+  Wiederherstellen aus Papierkorb oder Verlauf; eine ältere Version
+  zurückholen gilt als Veröffentlichung; MCP-Werkzeuge `watch`,
+  `list_watched`, `list_notifications`; Mails aus Transaktionen gehen erst
+  nach dem Commit raus. Erledigt: Abmelden beim Anbieter (#358, 20. Dezember
+  2026): Abmelden leitet SSO-Sitzungen an den `end_session_endpoint` des
+  Anbieters weiter (`KR_OIDC_PROVIDER_LOGOUT`, Post-Logout-Redirect-URI
+  `/logout/success`); `KR_OIDC_SYNC_PROFILE=true` übernimmt Name und
+  verifizierte Mailadresse bei jeder Anmeldung. Offen: Vorlagen anlegen,
+  ändern und löschen über Client-API und MCP (Auflisten und Verwenden gibt es
+  seit R65), `user.timezone`.
 - **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
   htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
   6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
