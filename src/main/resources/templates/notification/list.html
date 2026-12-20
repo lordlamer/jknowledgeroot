@@ -28,10 +28,10 @@
     <ul class="kr-notifications" th:unless="${#lists.isEmpty(entries)}">
         <li th:each="entry : ${entries}" th:classappend="${entry.notification().unread()} ? 'unread' : ''" th:attr="data-kind=${entry.notification().kind()}">
             <span class="kr-notification-time" th:text="${#temporals.format(entry.notification().createDate(), #messages.msg('format.datetime'))}">date</span>
-            <a th:if="${entry.notification().pageId() != null}" th:href="@{'/ui/page/' + ${entry.notification().pageId()}}"
+            <a th:if="${entry.notification().pageId() != null and entry.notification().kind() != 'deleted'}" th:href="@{'/ui/page/' + ${entry.notification().pageId()}}"
                th:attr="hx-get='/ui/page/' + ${entry.notification().pageId()}" hx-target="#content" hx-push-url="true"
                th:text="${entry.text()}">someone published a new version of "Page".</a>
-            <span th:if="${entry.notification().pageId() == null}" th:text="${entry.text()}">someone published a new version of "Page".</span>
+            <span th:if="${entry.notification().pageId() == null or entry.notification().kind() == 'deleted'}" th:text="${entry.text()}">someone published a new version of "Page".</span>
             <span class="kr-notification-detail" th:if="${entry.notification().detail() != null and (entry.notification().kind() == 'comment' or entry.notification().kind() == 'mention' or entry.notification().kind() == 'page-mention')}"
                   th:text="${entry.notification().detail()}">comment text</span>
         </li>

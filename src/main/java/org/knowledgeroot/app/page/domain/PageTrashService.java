@@ -36,6 +36,7 @@ public class PageTrashService {
     private final UserContext users;
     private final FileDao files;
     private final TransactionTemplate transactions;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     @Value("${knowledgeroot.trash.retention:30d}")
     private Duration retention;
@@ -64,6 +65,9 @@ public class PageTrashService {
         if (!spaces.canManage(entry.spaceId()) && !mayRestore(entry)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         List<Integer> pages = trash.pagesOf(entry);
         trash.restore(pages);
+        var user = users.getUserContext();
+        events.publishEvent(new PageRestored(new PageId(entry.pageId()), user.isGuest() ? null : Integer.valueOf(user.getUserId()),
+                pages.size() - 1));
         return pages;
     }
 

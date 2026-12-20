@@ -62,6 +62,8 @@ Lesend (Scope `mcp:read`):
 | `list_pages(parent?, space?)` | Unterseiten einer Seite oder Hauptseiten eines Space (50 je Aufruf) |
 | `get_tree(parent?, space?, depth?)` | Teilbaum als verschachtelte Knoten, bis 4 Ebenen und 500 Knoten |
 | `list_starred()` | Favoriten des Benutzers |
+| `list_watched()` | Beobachtete Seiten und Spaces |
+| `list_notifications(start?, mark_read?)` | Benachrichtigungen, neueste zuerst, 50 je Aufruf, mit Zahl ungelesener; `mark_read=true` markiert alle als gelesen und braucht `mcp:write` |
 | `list_comments(page)` | Kommentare einer Seite |
 | `recent_changes(space?, since?, start?)` | Zuletzt geänderte Seiten, neueste zuerst |
 | `list_labels(space?)` | Labels mit Seitenzahl, nur über lesbare Seiten gezählt |
@@ -83,6 +85,7 @@ Schreibend (Scope `mcp:write`):
 | `set_labels(id, revision, labels)` | Labels ersetzen |
 | `add_comment(page, text)`, `delete_comment(page, comment_id)` | Kommentare im Namen des Benutzers |
 | `star_page(id, starred?)` | Favorit setzen oder entfernen |
+| `watch(page? \| space?, watching?)` | Seite oder Space beobachten, mit `watching=false` beenden; braucht Leserecht |
 | `delete_page(id, revision)`, `restore_page(id, revision, history_id?)` | Mit allen Unterseiten in den Papierkorb des Space (Wiederherstellen dort, endgültig nach `KR_TRASH_RETENTION`); `restore_page` holt für Administratoren die Seite selbst zurück, Bearbeiter stellen frühere Versionen her |
 | `move_page(id, parent, revision, space?)` | Verschieben unter eine Seite oder auf die oberste Ebene eines Space |
 | `upload_attachment(page, name, text?, base64?, type?)` | Anhang anlegen: Text als UTF-8 oder Binärdaten als Base64, Medientyp optional (sonst aus der Endung); dieselben Größen- und Namensprüfungen wie im Browser (R65) |

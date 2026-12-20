@@ -64,7 +64,18 @@ public class MailQueue {
         LocalDateTime now = LocalDateTime.now();
         jdbc.sql("INSERT INTO mail_queue (user_id, sender, recipient, subject, body, create_date, next_attempt) VALUES (?, ?, ?, ?, ?, ?, ?)")
                 .params(userId, from, to, subject, body, now, now).update(keys);
-        wake();
+        // Inside a transaction the worker could only see the row after the commit.
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            wake();
+                        }
+                    });
+        } else {
+            wake();
+        }
         return keys.getKey().intValue();
     }
 
