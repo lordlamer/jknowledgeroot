@@ -108,6 +108,9 @@ public final class ApiModels {
 
     public record Created(int id) {}
 
+    /** Name, content (HTML, sanitized) and labels of a page template. */
+    public record TemplateInput(String name, String content, List<String> labels) {}
+
     public record Comment(int id, int pageId, Integer userId, String authorName, String authorLogin, String content,
                           @JsonSerialize(using = ServerTime.class) LocalDateTime createDate, boolean canDelete) {
         static Comment of(PageComment comment, Integer viewer, boolean admin) {

@@ -30,7 +30,7 @@ class McpFeaturesIntegrationTest extends McpTestSupport {
             assertTrue(tools.containsAll(List.of("get_space", "get_tree", "recent_changes", "list_labels", "pages_by_label", "set_labels",
                     "delete_comment", "star_page", "delete_page", "restore_page", "move_page", "list_attachments", "get_attachment",
                     "delete_attachment", "get_history", "get_revision", "compare_revisions", "upload_attachment", "list_templates",
-                    "watch", "list_watched", "list_notifications")), tools.toString());
+                    "watch", "list_watched", "list_notifications", "create_template", "update_template", "delete_template")), tools.toString());
 
             // Markdown in, Markdown out; HTML on request.
             String created = ok(call(mcp, "create_page", Map.of("name", "Markdown page", "content", "# Heading\n\nHello **bold** world.\n\n- one\n- two",
@@ -156,6 +156,27 @@ class McpFeaturesIntegrationTest extends McpTestSupport {
             ui.perform(post("/spaces/" + spaceId + "/templates/" + templateId + "/delete")).andExpect(redirectedUrl("/spaces/" + spaceId + "/settings?template=deleted"));
             assertFalse(mcp.listPrompts().prompts().stream().map(McpSchema.Prompt::name).toList().contains("template_" + templateId));
             assertFalse(JsonPath.<List<Integer>>read(ok(call(mcp, "list_templates", Map.of("space", spaceId))), "$[*].id").contains(templateId));
+
+            // Managing templates (roadmap 1.3): only for space administrators, Markdown in, omitted fields kept.
+            assertTrue(error(call(mcp, "create_template", Map.of("space", spaceId, "name", "Runbook", "content", "# Steps"))).contains("space administrators"));
+            jdbc.update("INSERT INTO space_permission (space_id, role_type, role_id, permission_level, create_date, change_date) VALUES (?, 'user', ?, 'admin', NOW(3), NOW(3))",
+                    spaceId, editorId);
+            try {
+                String made = ok(call(mcp, "create_template", Map.of("space", spaceId, "name", "Runbook", "content", "# Steps\n\n- check", "labels", List.of("ops"))));
+                int runbook = JsonPath.read(made, "$.id");
+                assertTrue(jdbc.queryForObject("SELECT content FROM page_template WHERE id=?", String.class, runbook).contains("<h1>Steps</h1>"));
+                assertTrue(mcp.listPrompts().prompts().stream().map(McpSchema.Prompt::name).toList().contains("template_" + runbook));
+                String changed = ok(call(mcp, "update_template", Map.of("id", runbook, "name", "Runbook v2")));
+                assertEquals("Runbook v2", JsonPath.read(changed, "$.name"));
+                assertEquals(List.of("ops"), JsonPath.read(changed, "$.labels"));
+                assertTrue(JsonPath.<String>read(changed, "$.content").contains("# Steps"), changed);
+                assertTrue(error(call(mcp, "create_template", Map.of("space", spaceId, "name", "Runbook v2", "content", "x"))).contains("already exists"));
+                ok(call(mcp, "delete_template", Map.of("id", runbook)));
+                assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM page_template WHERE id=?", Integer.class, runbook));
+                assertTrue(error(call(mcp, "delete_template", Map.of("id", runbook))).contains("not found"));
+            } finally {
+                jdbc.update("DELETE FROM space_permission WHERE space_id=? AND role_type='user' AND role_id=?", spaceId, editorId);
+            }
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM mcp_audit WHERE login=? AND kind='prompt' AND name=?", Integer.class, this.editor, "template_" + templateId));
 
             // Comments can be removed again.

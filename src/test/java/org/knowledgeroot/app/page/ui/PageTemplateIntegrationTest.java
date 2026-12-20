@@ -8,8 +8,10 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Page templates of a space (R65): management by space administrators, "New page" and the client API. */
@@ -146,5 +148,40 @@ class PageTemplateIntegrationTest extends IsolatedApplicationTest {
         app.perform(post("/api/v1/pages").contentType(MediaType.APPLICATION_JSON).content("{\"space\":" + team + ",\"template\":999999}"))
                 .andExpect(status().isNotFound());
         jdbc.update("DELETE FROM page_template WHERE id = ?", foreign);
+    }
+
+    @Test void spaceAdministratorsManageTemplatesThroughTheClientApi() throws Exception {
+        int team = space("MAN" + pageId);
+        spaceGrant(team, "user", editorId, "admin");
+        spaceGrant(team, "user", readerId, "edit");
+        var manager = login(editor);
+        String body = "{\"name\":\"Runbook\",\"content\":\"<h2>Steps</h2><script>x()</script>\",\"labels\":[\"ops\",\"ops\"]}";
+
+        // The edit level is not enough, and anonymous callers are refused.
+        login(reader).perform(post("/api/v1/spaces/" + team + "/templates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/spaces/" + team + "/templates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+
+        String created = manager.perform(post("/api/v1/spaces/" + team + "/templates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Runbook"))
+                .andExpect(jsonPath("$.labels.length()").value(1)).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(created, "$.id");
+        String content = JsonPath.read(created, "$.content");
+        assertTrue(content.contains("<h2>Steps</h2>") && !content.contains("script"), content);
+        manager.perform(post("/api/v1/spaces/" + team + "/templates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+
+        // Readers of the space see it; changes and deletion stay with the administrators.
+        login(reader).perform(get("/api/v1/templates/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.spaceId").value(team));
+        login(outsider).perform(get("/api/v1/templates/" + id)).andExpect(status().isNotFound());
+        String change = "{\"name\":\"Runbook v2\",\"content\":\"<p>New</p>\",\"labels\":[]}";
+        login(reader).perform(put("/api/v1/templates/" + id).contentType(MediaType.APPLICATION_JSON).content(change)).andExpect(status().isForbidden());
+        manager.perform(put("/api/v1/templates/" + id).contentType(MediaType.APPLICATION_JSON).content(change))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Runbook v2")).andExpect(jsonPath("$.labels.length()").value(0));
+        assertEquals("<p>New</p>", jdbc.queryForObject("SELECT content FROM page_template WHERE id = ?", String.class, id));
+        login(reader).perform(delete("/api/v1/templates/" + id)).andExpect(status().isForbidden());
+        manager.perform(delete("/api/v1/templates/" + id)).andExpect(status().isNoContent());
+        manager.perform(get("/api/v1/templates/" + id)).andExpect(status().isNotFound());
     }
 }

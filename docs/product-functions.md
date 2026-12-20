@@ -323,8 +323,10 @@ abgelehnt.
 Die Client-API liefert die Vorlagen eines Space unter
 `GET /api/v1/spaces/{id}/templates` und nimmt bei `POST /api/v1/pages` eine
 `template`-ID an, die Name, Inhalt und Labels vorbelegt, soweit die Anfrage
-sie nicht nennt ([client-api.md](client-api.md)). Über MCP listet
-`list_templates` die Vorlagen, `create_page` nimmt `template` an, und für jede
+sie nicht nennt ([client-api.md](client-api.md)); Space-Verwalter legen dort
+Vorlagen auch an, ändern und löschen sie. Über MCP listet
+`list_templates` die Vorlagen, `create_template`, `update_template` und
+`delete_template` verwalten sie (nur Space-Verwalter), `create_page` nimmt `template` an, und für jede
 Vorlage gibt es einen Prompt `template_<id>`, der dem Assistenten den Weg
 von der Vorlage zur fertigen Seite beschreibt ([mcp.md](mcp.md)). Assistenten
 laden außerdem mit `upload_attachment` Anhänge hoch, mit denselben Grenzen
