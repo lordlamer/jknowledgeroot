@@ -38,6 +38,7 @@ public class WebSecurityConfig {
     private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.security.oidc.LinkedOidcUserService> oidcUsers;
     private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.security.oidc.OidcLoginSuccessHandler> oidcSuccess;
     private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.security.oidc.OidcLoginFailureHandler> oidcFailure;
+    private final org.springframework.beans.factory.ObjectProvider<org.knowledgeroot.app.security.oidc.OidcLogout> oidcLogout;
 
     @Bean
     @org.springframework.core.annotation.Order(0)
@@ -144,10 +145,12 @@ public class WebSecurityConfig {
                         .passwordParameter("password")
                         .permitAll()
                 )
-                .logout(logout -> logout
-                        .logoutSuccessUrl("/logout/success")
-                        .permitAll()
-                )
+                .logout(logout -> {
+                    logout.logoutSuccessUrl("/logout/success").permitAll();
+                    // Signs out at the OpenID Connect provider too when the sign-in came from there (roadmap 1.3).
+                    var providerLogout = oidcLogout.getIfAvailable();
+                    if (providerLogout != null) logout.addLogoutHandler(providerLogout).logoutSuccessHandler(providerLogout);
+                })
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository())
                 )

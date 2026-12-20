@@ -40,6 +40,7 @@ class OidcLoginIntegrationTest extends IsolatedApplicationTest {
         registry.add("knowledgeroot.oidc.create-groups", () -> "true");
     }
     @AfterAll static void stopProvider() { PROVIDER.close(); }
+    @org.springframework.beans.factory.annotation.Autowired org.knowledgeroot.app.security.oidc.OidcSettings settings;
 
     /** Runs the whole browser round trip and returns the cookies of the signed-in session. */
     private Cookie[] signInThroughProvider(Map<String, Object> claims) throws Exception {
@@ -141,6 +142,52 @@ class OidcLoginIntegrationTest extends IsolatedApplicationTest {
         assertEquals(false, jdbc.queryForMap("SELECT admin FROM user WHERE id=?", id).get("admin"));
         assertEquals(List.of("docs-" + suffix), groupsOf(id));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM user_identity WHERE user_id=?", Integer.class, id));
+    }
+
+    @Test void signingOutEndsTheProviderSessionAndProfilesFollowTheProviderWhenAsked() throws Exception {
+        String suffix = java.util.UUID.randomUUID().toString().substring(0, 8);
+        Map<String, Object> claims = Map.of("sub", "sub-out-" + suffix, "preferred_username", "out." + suffix,
+                "email", "out." + suffix + "@example.org", "email_verified", true, "given_name", "Ada", "family_name", "Byron");
+        var cookies = signInThroughProvider(claims);
+        var jar = new LinkedHashMap<String, Cookie>();
+        for (Cookie cookie : cookies) jar.put(cookie.getName(), cookie);
+        var profile = mvc.perform(get("/profile").cookie(cookies)).andExpect(status().isOk()).andReturn().getResponse();
+        collect(jar, profile);
+        var out = mvc.perform(post("/logout").cookie(all(jar)).header("X-XSRF-TOKEN", csrfOf(profile.getContentAsString())))
+                .andExpect(status().isFound()).andReturn().getResponse();
+        String location = out.getRedirectedUrl();
+        assertNotNull(location);
+        assertTrue(location.startsWith(PROVIDER.issuer() + "/logout?"), location);
+        assertTrue(location.contains("id_token_hint=ey") && location.contains("client_id=knowledgeroot-test")
+                && location.contains("post_logout_redirect_uri=http://localhost/logout/success"), location);
+        mvc.perform(get("/profile").cookie(cookies)).andExpect(status().isFound());
+
+        // A password sign-in signs out locally only.
+        login(reader).perform(post("/logout")).andExpect(status().isFound()).andExpect(redirectedUrl("/logout/success"));
+
+        // Name changes at the provider reach the account only with KR_OIDC_SYNC_PROFILE.
+        int id = userId("out." + suffix);
+        jdbc.update("UPDATE user SET first_name = 'Local', last_name = 'Name' WHERE id = ?", id);
+        signInThroughProvider(Map.of("sub", "sub-out-" + suffix, "email", "out." + suffix + "@example.org", "email_verified", true,
+                "given_name", "Augusta", "family_name", "King"));
+        assertEquals("Local", jdbc.queryForObject("SELECT first_name FROM user WHERE id = ?", String.class, id));
+        settings.setSyncProfile(true);
+        try {
+            signInThroughProvider(Map.of("sub", "sub-out-" + suffix, "email", "new." + suffix + "@example.org", "email_verified", true,
+                    "given_name", "Augusta", "family_name", "King"));
+            var row = jdbc.queryForMap("SELECT first_name, last_name, email FROM user WHERE id = ?", id);
+            assertEquals("Augusta", row.get("first_name"));
+            assertEquals("King", row.get("last_name"));
+            assertEquals("new." + suffix + "@example.org", row.get("email"));
+            // An address another account uses is not taken; a token without names keeps them.
+            jdbc.update("UPDATE user SET email = ? WHERE id = ?", "taken." + suffix + "@example.org", readerId);
+            signInThroughProvider(Map.of("sub", "sub-out-" + suffix, "email", "taken." + suffix + "@example.org", "email_verified", true));
+            row = jdbc.queryForMap("SELECT first_name, email FROM user WHERE id = ?", id);
+            assertEquals("Augusta", row.get("first_name"));
+            assertEquals("new." + suffix + "@example.org", row.get("email"));
+        } finally {
+            settings.setSyncProfile(false);
+        }
     }
 
     @Test void verifiedEmailLinksAnExistingAccountAndUnverifiedOnesAreRefused() throws Exception {
