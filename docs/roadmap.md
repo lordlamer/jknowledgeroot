@@ -2152,6 +2152,11 @@ vorläufiger Gewichtung.
   Auszug, `PagePublished` trägt den vorher sichtbaren Inhalt); Hervorhebung
   in Seitenansicht, Editor und Kommentaren. Grenzen: neue Hauptseiten ohne
   Vorschläge; Markdown (MCP) macht aus Erwähnungen einfachen Text.
+  Erledigt: Ausdünnen von Versionen (#356, 20. Dezember 2026):
+  `PageHistoryThinning` alle sechs Stunden, Versionen der letzten 30 Tage
+  bleiben alle (`KR_HISTORY_KEEP_ALL`), ältere auf die letzte je Tag, nach einem
+  Jahr (`KR_HISTORY_KEEP_DAILY`) auf die letzte je Woche; neueste Version,
+  Titeländerungen und gelöschte Seiten bleiben immer, `0` schaltet ab.
 - **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
   htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
   6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
