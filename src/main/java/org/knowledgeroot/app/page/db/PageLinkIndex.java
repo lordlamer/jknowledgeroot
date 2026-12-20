@@ -32,6 +32,9 @@ public class PageLinkIndex {
     public static final int BACKLINKS_SHOWN = 50;
 
     private final JdbcClient jdbc;
+    /** Absent when the index is built by hand (tests); then this instance always runs the catch-up. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.knowledgeroot.app.cluster.ClusterLease leases;
 
     @Value("${knowledgeroot.notifications.public-url:}")
     private String publicUrl;
@@ -51,6 +54,7 @@ public class PageLinkIndex {
     /** Pages whose index is missing or older than their content, in batches. */
     @Scheduled(initialDelayString = "PT20S", fixedDelayString = "PT1M")
     public void catchUp() {
+        if (leases != null && !leases.leads("page-link-index", java.time.Duration.parse("PT1M"))) return;
         try {
             List<Map.Entry<Integer, String>> batch;
             do {

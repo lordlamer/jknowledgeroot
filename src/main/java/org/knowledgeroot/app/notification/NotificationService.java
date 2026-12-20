@@ -68,6 +68,7 @@ public class NotificationService {
     private final NotificationRepository notifications;
     private final WatchRepository watches;
     private final MailQueue mails;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final NotificationSettings settings;
     private final PageDao pages;
     private final PagePermissionDao permissions;
@@ -337,6 +338,7 @@ public class NotificationService {
     /** Hourly and daily summaries: one mail per user with everything since the last one. */
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT5M")
     public void sendDigests() {
+        if (!leases.leads("notification-digests", java.time.Duration.parse("PT5M"))) return;
         sendDigests(LocalDateTime.now());
     }
 
@@ -373,6 +375,7 @@ public class NotificationService {
 
     @Scheduled(initialDelayString = "PT15M", fixedDelayString = "PT6H")
     public void cleanup() {
+        if (!leases.leads("notification-cleanup", java.time.Duration.parse("PT6H"))) return;
         int removed = notifications.deleteOlderThan(LocalDateTime.now().minusDays(NotificationRepository.RETENTION_DAYS));
         if (removed > 0) log.info("Removed {} notifications older than {} days", removed, NotificationRepository.RETENTION_DAYS);
     }

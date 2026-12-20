@@ -36,6 +36,7 @@ public class PageTrashService {
     private final UserContext users;
     private final FileDao files;
     private final TransactionTemplate transactions;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final org.springframework.context.ApplicationEventPublisher events;
 
     @Value("${knowledgeroot.trash.retention:30d}")
@@ -82,6 +83,7 @@ public class PageTrashService {
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
     public void purgeExpired() {
         if (retention == null || retention.isZero() || retention.isNegative()) return;
+        if (!leases.leads("trash-purge", java.time.Duration.parse("PT1H"))) return;
         try {
             List<Integer> batch;
             do {

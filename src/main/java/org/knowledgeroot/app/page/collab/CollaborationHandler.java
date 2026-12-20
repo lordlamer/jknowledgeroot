@@ -45,6 +45,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * on the room so that replay, ids and compaction stay in order. Permissions are rechecked every
  * half minute. Publishing from the live document keeps the room; discarding the working copy or a
  * change from outside the live document (API, MCP, an editor without live session) closes it.
+ * <p>With several instances (roadmap 1.3) a page is edited live on one instance at a time: the room holds
+ * the lease {@code collab:page:<id>} in the database and renews it every half minute; an instance that
+ * cannot take it refuses the connection with 4503, and the editor saves a working copy instead. The
+ * reverse proxy should send the live connections of a page to one instance (see production.md).
  */
 @Component
 @Slf4j
@@ -55,11 +59,15 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
     static final long COMPACT_ABOVE_BYTES = 1024 * 1024;
     static final CloseStatus PERMISSION_LOST = new CloseStatus(4403, "You may no longer edit this page");
     static final CloseStatus WORKING_COPY_CLEARED = new CloseStatus(4409, "The working copy was published or discarded");
+    static final CloseStatus OTHER_INSTANCE = new CloseStatus(4503, "The page is edited live on another server");
+    /** Renewed every half minute; a stopped instance frees the page after this time. */
+    static final java.time.Duration ROOM_LEASE = java.time.Duration.ofSeconds(90);
     private static final int SEND_BUFFER_BYTES = 4 * 1024 * 1024;
     private static final int SEND_TIMEOUT_MS = 10_000;
 
     private final PageCollabStore store;
     private final PagePermissionDao permissions;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final Map<Integer, Room> rooms = new ConcurrentHashMap<>();
 
     /** The sessions of one page; {@code seeder} is the session that must seed an empty document. */
@@ -67,6 +75,8 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
         final Map<String, WebSocketSession> sessions = new LinkedHashMap<>();
         String seeder;
         boolean seeded;
+        /** Whether this instance holds the lease of the page. */
+        boolean leased;
     }
 
     @Override
@@ -75,6 +85,15 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
         PageId page = page(session);
         Room room = rooms.computeIfAbsent(page.value(), id -> new Room());
         synchronized (room) {
+            if (!room.leased) {
+                if (!leases.acquire(lease(page.value()), ROOM_LEASE)) {
+                    if (room.sessions.isEmpty()) rooms.remove(page.value(), room);
+                    log.info("Live editing of page {} runs on another instance; connection refused", page.value());
+                    close(session, OTHER_INSTANCE);
+                    return;
+                }
+                room.leased = true;
+            }
             var updates = store.updates(page);
             long lastId = 0;
             for (var update : updates) {
@@ -146,7 +165,11 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
                     send(next, frame(READY, 0, new byte[]{1}));
                 }
             }
-            if (room.sessions.isEmpty()) rooms.remove(page.value(), room);
+            if (room.sessions.isEmpty()) {
+                rooms.remove(page.value(), room);
+                if (room.leased) leases.release(lease(page.value()));
+                room.leased = false;
+            }
         }
     }
 
@@ -182,6 +205,8 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
             room.sessions.clear();
             room.seeded = false;
             room.seeder = null;
+            if (room.leased) leases.release(lease(event.pageId().value()));
+            room.leased = false;
         }
         rooms.remove(event.pageId().value(), room);
         for (WebSocketSession session : open) close(session, WORKING_COPY_CLEARED);
@@ -192,6 +217,10 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
     public void recheckPermissions() {
         for (var entry : rooms.entrySet()) {
             Room room = entry.getValue();
+            synchronized (room) {
+                if (room.leased && !room.sessions.isEmpty() && !leases.acquire(lease(entry.getKey()), ROOM_LEASE))
+                    log.warn("Lease of the live editing session of page {} was lost to another instance", entry.getKey());
+            }
             List<WebSocketSession> open;
             synchronized (room) { open = new ArrayList<>(room.sessions.values()); }
             for (WebSocketSession session : open) {
@@ -201,6 +230,10 @@ public class CollaborationHandler extends BinaryWebSocketHandler {
                 }
             }
         }
+    }
+
+    private static String lease(int pageId) {
+        return "collab:page:" + pageId;
     }
 
     /** Open sessions per page, for tests and diagnostics. */

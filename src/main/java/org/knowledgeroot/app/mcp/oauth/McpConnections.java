@@ -26,6 +26,7 @@ import java.util.Set;
 @Slf4j
 public class McpConnections {
     private final JdbcTemplate jdbc;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final org.knowledgeroot.app.mcp.McpAudit audit;
 
     /** A connection as administrators see it: with the account it belongs to. */
@@ -84,6 +85,7 @@ public class McpConnections {
     @Scheduled(initialDelayString = "PT5M", fixedDelayString = "PT1H")
     @Transactional
     public void sweep() {
+        if (!leases.leads("mcp-connections", java.time.Duration.parse("PT1H"))) return;
         LocalDateTime now = LocalDateTime.now();
         int authorizations = jdbc.update("""
                 DELETE FROM oauth2_authorization

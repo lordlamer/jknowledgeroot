@@ -178,10 +178,60 @@ Das gemeinsame Bearbeiten (R63) hält je offenem Editor einen WebSocket unter
 nginx-Beispiel setzt dafür `proxy_http_version 1.1` sowie die Header
 `Upgrade` und `Connection`. Die Leerlaufzeit (`proxy_read_timeout`)
 darf kurz sein, der Browser sendet alle 15 Sekunden einen Lebenszeichen.
-Die Live-Sitzungen liegen im Speicher der Instanz: Mehrere Instanzen hinter
-einem Lastverteiler brauchen Sitzungsbindung, damit die Bearbeiter einer
-Seite dieselbe Instanz erreichen. Ohne WebSocket arbeitet der Editor nach
-wenigen Sekunden ohne Live-Anzeige weiter.
+Die Live-Sitzungen liegen im Speicher der Instanz. Mehrere Instanzen hinter
+einem Lastverteiler brauchen deshalb eine Bindung je Seite, siehe
+[Mehrere Instanzen](#mehrere-instanzen). Ohne WebSocket arbeitet der Editor
+nach wenigen Sekunden ohne Live-Anzeige weiter.
+
+### Mehrere Instanzen
+
+Seit Roadmap 1.3 können mehrere Anwendungsinstanzen dieselbe Datenbank nutzen.
+Voraussetzungen und Verhalten:
+
+- **Gemeinsam:** Datenbank, Anmeldesitzungen (liegen per Spring Session in der
+  Datenbank), Login-Sperren und Mail-Warteschlange. Der Dateispeicher muss für
+  alle Instanzen derselbe sein: ein gemeinsamer S3-Dienst oder ein gemeinsames
+  Volume, siehe [Betriebsmodell](#betriebsmodell).
+- **Hintergrundjobs** laufen auf je einer Instanz: Link- und Anhangsindex,
+  Sammelmails, Papierkorb, Ausdünnen der Versionen, Aufräumen von Mails,
+  Benachrichtigungen und MCP-Verbindungen. Jeder Job hält dafür einen Lease in
+  der Tabelle `cluster_lease` und erneuert ihn bei jedem Lauf. Stoppt die
+  Instanz, übernimmt eine andere nach zwei Intervallen und einer Minute, bei
+  den minütlichen Jobs also nach drei Minuten, bei den sechsstündlichen nach
+  13 Stunden.
+- **Mails** versenden alle Instanzen; jede beansprucht eine Mail vor dem
+  Senden in der Datenbank, sodass keine doppelt hinausgeht.
+- **Live-Bearbeiten:** Eine Seite wird auf genau einer Instanz live bearbeitet
+  (Lease `collab:page:<id>`, alle 30 Sekunden erneuert, frei nach 90 Sekunden
+  ohne Erneuerung). Erreicht ein Bearbeiter eine andere Instanz, lehnt diese
+  den WebSocket mit Code 4503 ab; der Editor meldet das und speichert als
+  Arbeitskopie. Damit das nicht vorkommt, leitet der Proxy alle WebSockets
+  einer Seite an dieselbe Instanz, zum Beispiel mit nginx:
+
+  ```nginx
+  upstream knowledgeroot { server 10.0.0.11:8081; server 10.0.0.12:8081; }
+  upstream knowledgeroot_collab {
+      hash $request_uri consistent;   # /ui/page/{id}/collab: eine Instanz je Seite
+      server 10.0.0.11:8081; server 10.0.0.12:8081;
+  }
+  location ~ ^/ui/page/[0-9]+/collab$ {
+      proxy_pass http://knowledgeroot_collab;
+      # dieselben proxy_set_header-Zeilen und Timeouts wie in location /
+  }
+  ```
+- **`KR_INSTANCE_ID`** benennt die Instanz in `cluster_lease` und im Log.
+  Leer nimmt die Anwendung Hostname und Prozess-ID; das genügt, solange jede
+  Instanz einen eigenen Hostnamen hat (Container tun das).
+- **Updates:** Liquibase sperrt Migrationen selbst. Vor einem Update mit
+  Schemaänderung trotzdem alle Instanzen bis auf eine stoppen und erst nach
+  deren Start wieder hochfahren (siehe oben).
+
+Grenzen: Ändert eine Anfrage auf Instanz B die Arbeitskopie einer Seite, die
+auf Instanz A live bearbeitet wird (API, MCP, Verwerfen), bekommen die Editoren
+auf A keine Meldung; die Hinweise auf Veröffentlichen und Verwerfen erscheinen
+nur auf der Instanz, auf der es geschah. Die Begrenzung auf 240 MCP-Aufrufe je
+Benutzer und Minute gilt je Instanz; bei zwei Instanzen sind also bis zu doppelt
+so viele Aufrufe möglich.
 
 Der [lokale HTTPS-Proxytest](proxy-testing.md) prüft das nginx-Beispiel mit eigenen
 Testzertifikaten, Login/Logout, Cookies, Redirects und gefälschten Forwarded-Headern

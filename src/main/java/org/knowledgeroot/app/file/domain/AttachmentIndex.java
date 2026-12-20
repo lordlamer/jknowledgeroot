@@ -25,6 +25,9 @@ import java.util.Optional;
 public class AttachmentIndex {
     static final int BATCH = 50;
     private final JdbcClient jdbc;
+    /** Absent when the index is built by hand (tests); then this instance always runs the catch-up. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.knowledgeroot.app.cluster.ClusterLease leases;
     private final FileDao files;
 
     /** Extracts and stores the text of one attachment; failures are logged and leave an empty row. */
@@ -77,6 +80,7 @@ public class AttachmentIndex {
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1M")
     public void sweep() {
+        if (leases != null && !leases.leads("attachment-index", java.time.Duration.parse("PT1M"))) return;
         try {
             catchUp();
         } catch (RuntimeException e) {

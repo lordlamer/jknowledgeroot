@@ -36,6 +36,7 @@ public class PageHistoryThinning {
     static final int PAGE_BATCH = 200;
 
     private final JdbcClient jdbc;
+    private final org.knowledgeroot.app.cluster.ClusterLease leases;
     private final TransactionTemplate transactions;
 
     @Value("${knowledgeroot.history.keep-all:30d}")
@@ -48,6 +49,7 @@ public class PageHistoryThinning {
 
     @Scheduled(initialDelayString = "PT10M", fixedDelayString = "PT6H")
     public void thinScheduled() {
+        if (!leases.leads("history-thinning", java.time.Duration.parse("PT6H"))) return;
         try {
             int removed = thin(LocalDateTime.now());
             if (removed > 0) log.info("Thinned out {} old page versions.", removed);
