@@ -2167,9 +2167,11 @@ vorläufiger Gewichtung.
   2026): Abmelden leitet SSO-Sitzungen an den `end_session_endpoint` des
   Anbieters weiter (`KR_OIDC_PROVIDER_LOGOUT`, Post-Logout-Redirect-URI
   `/logout/success`); `KR_OIDC_SYNC_PROFILE=true` übernimmt Name und
-  verifizierte Mailadresse bei jeder Anmeldung. Offen: Vorlagen anlegen,
-  ändern und löschen über Client-API und MCP (Auflisten und Verwenden gibt es
-  seit R65), `user.timezone`.
+  verifizierte Mailadresse bei jeder Anmeldung. Erledigt: Vorlagen verwalten
+  (#359, 20. Dezember 2026): `POST /api/v1/spaces/{id}/templates`,
+  `GET/PUT/DELETE /api/v1/templates/{id}` und die MCP-Werkzeuge
+  `create_template`, `update_template`, `delete_template`, nur für
+  Space-Verwalter. Offen: `user.timezone`.
 - **Abhängigkeiten aktualisieren:** Umgesetzt (#345, 13. Dezember 2026):
   htmx.org 2.0.10 → 4.0.2 und htmx-spring-boot 5.1.0 → 6.0.2 (statt
   6.0.1, ersetzt #298 und #328). Events und Event-Daten auf htmx 4
