@@ -191,9 +191,12 @@ Fehlschlag.
 | `KR_OIDC_GROUPS_CLAIM` | Claim mit den Gruppen des Benutzers (zum Beispiel `groups`); leer = keine Übernahme |
 | `KR_OIDC_ADMIN_GROUP` | Gruppe aus dem Claim, deren Mitglieder Administratoren sind; setzt bei jeder Anmeldung |
 | `KR_OIDC_CREATE_GROUPS` | `true`: unbekannte Gruppen aus dem Claim anlegen; Standard: überspringen |
+| `KR_OIDC_PROVIDER_LOGOUT` | Standard `true`: beim Abmelden auch beim Anbieter abmelden (RP-initiated logout), wenn er einen `end_session_endpoint` nennt |
+| `KR_OIDC_SYNC_PROFILE` | `true`: Name und verifizierte Mailadresse bei jeder Anmeldung vom Anbieter übernehmen; Standard: nur beim Anlegen |
 
 Beim Anbieter ist als Redirect-URI `https://<host>/login/oauth2/code/oidc`
-einzutragen. Die Anwendung bildet diese Adresse aus der Anfrage; hinter einem
+einzutragen, für das Abmelden zusätzlich `https://<host>/logout/success` als
+Post-Logout-Redirect-URI. Die Anwendung bildet diese Adresse aus der Anfrage; hinter einem
 Proxy müssen die Forwarded-Header vertraut werden (siehe
 [production.md](production.md#https-proxy-vertrauen-und-cookies)).
 
@@ -228,8 +231,24 @@ Identität, die Benutzerliste zeigt „SSO“. Ein lokales Konto, das per Mailad
 verknüpft wurde, behält seine Passwortanmeldung. Der zweite Faktor gilt nur für
 Passwortanmeldungen; bei SSO ist er Sache des Anbieters. Der
 [MCP-OAuth-Server](mcp.md) nutzt dieselbe Anmeldeseite, ein Assistent kann also
-auch über SSO verbunden werden. Ein Abmelden beim Anbieter (RP-initiated logout)
-löst die Anwendung nicht aus.
+auch über SSO verbunden werden.
+
+**Abmelden (Roadmap 1.3).** Wer sich über den Anbieter angemeldet hat, wird beim
+Abmelden auch dort abgemeldet: Die Anwendung beendet ihre Sitzung und leitet zum
+`end_session_endpoint` aus dem Discovery-Dokument weiter, mit `id_token_hint`
+(das ID-Token der Anmeldung, in der Sitzung aufbewahrt), `client_id` und
+`post_logout_redirect_uri` (`<host>/logout/success`). Nennt der Anbieter keinen
+solchen Endpunkt, ist `KR_OIDC_PROVIDER_LOGOUT=false` gesetzt oder kam die
+Anmeldung per Passwort, bleibt es beim Abmelden in der Anwendung. Ist der
+Anbieter nicht erreichbar, ist die lokale Sitzung trotzdem beendet. Die
+Abmeldung über die Client-API (`/api/v1/auth/logout`) betrifft nur die Anwendung.
+
+**Profil abgleichen.** Standardmäßig übernimmt die Anwendung Name und Mailadresse
+nur beim Anlegen des Kontos; danach bleiben sie lokal änderbar. Mit
+`KR_OIDC_SYNC_PROFILE=true` setzt jede Anmeldung Vor- und Nachname aus
+`given_name`/`family_name` (oder `name`) und die Mailadresse, wenn der Anbieter
+sie als verifiziert meldet und kein anderes Konto sie nutzt. Fehlende Claims
+lassen die Werte unverändert.
 
 **Keycloak-Beispiel.** Client `knowledgeroot` mit Client authentication an,
 Standard flow, Valid redirect URI `https://wiki.example.org/login/oauth2/code/oidc`;

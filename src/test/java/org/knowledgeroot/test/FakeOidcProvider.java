@@ -94,6 +94,7 @@ public final class FakeOidcProvider implements AutoCloseable {
                 Map.entry("token_endpoint", issuer() + "/token"),
                 Map.entry("jwks_uri", issuer() + "/jwks"),
                 Map.entry("userinfo_endpoint", issuer() + "/userinfo"),
+                Map.entry("end_session_endpoint", issuer() + "/logout"),
                 Map.entry("response_types_supported", List.of("code")),
                 Map.entry("subject_types_supported", List.of("public")),
                 Map.entry("id_token_signing_alg_values_supported", List.of("RS256")),

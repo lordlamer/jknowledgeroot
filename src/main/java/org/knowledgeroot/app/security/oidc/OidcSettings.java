@@ -32,6 +32,10 @@ public class OidcSettings {
     private String adminGroup = "";
     /** Create groups from the claim that do not exist yet; otherwise unknown groups are skipped. */
     private boolean createGroups;
+    /** Sign out at the provider too when signing out here (RP-initiated logout), if it offers an end_session_endpoint. */
+    private boolean providerLogout = true;
+    /** Take name and verified e-mail address from the provider at every sign-in, not only for new accounts. */
+    private boolean syncProfile;
 
     public boolean enabled() {
         return !issuer.isBlank();

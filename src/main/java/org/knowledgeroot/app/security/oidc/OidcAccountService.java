@@ -79,6 +79,7 @@ public class OidcAccountService {
         if (linked.isPresent()) {
             userId = (Integer) linked.get()[0];
             previousGroups = (String) linked.get()[1];
+            if (settings.isSyncProfile()) syncProfile(userId, oidc, email, emailVerified);
         } else {
             if (oidc.getEmail() != null && !emailVerified)
                 throw new Rejected("email-unverified", "The provider has not verified the e-mail address " + oidc.getEmail());
@@ -109,6 +110,32 @@ public class OidcAccountService {
             return details;
         } catch (UserNotFoundException ex) {
             throw new Rejected("inactive", "The account is not active");
+        }
+    }
+
+    /**
+     * Name and e-mail address as the provider knows them (roadmap 1.3, KR_OIDC_SYNC_PROFILE). Only claims the token
+     * carries are taken; an address is taken only when verified and not used by another account.
+     */
+    private void syncProfile(int userId, OidcUser oidc, String email, boolean emailVerified) {
+        String first = text(oidc.getGivenName()), last = text(oidc.getFamilyName());
+        if (first.isEmpty() && last.isEmpty() && !text(oidc.getFullName()).isEmpty()) {
+            String[] names = names(oidc, "");
+            first = names[0];
+            last = names[1];
+        }
+        if (!first.isEmpty() || !last.isEmpty()) {
+            jdbc.sql("UPDATE user SET first_name = :first, last_name = :last WHERE id = :id")
+                    .param("first", first).param("last", last).param("id", userId).update();
+        }
+        if (email != null && emailVerified) {
+            int others = jdbc.sql("SELECT COUNT(*) FROM user WHERE LOWER(email) = LOWER(:email) AND id <> :id AND deleted = 0")
+                    .param("email", email).param("id", userId).query(Integer.class).single();
+            if (others == 0) {
+                jdbc.sql("UPDATE user SET email = :email WHERE id = :id").param("email", email).param("id", userId).update();
+            } else {
+                log.warn("Not taking the e-mail address of user id {} from the provider: another account uses it", userId);
+            }
         }
     }
 

@@ -37,6 +37,8 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
         context.setAuthentication(token);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
+        // Kept for signing out at the provider later (RP-initiated logout).
+        request.getSession().setAttribute(OidcLogout.ID_TOKEN, user.getIdToken().getTokenValue());
         log.info("Login success through OpenID Connect for user: {}", user.getAccount().getLogin());
         response.sendRedirect(request.getContextPath() + SUCCESS_URL);
     }
