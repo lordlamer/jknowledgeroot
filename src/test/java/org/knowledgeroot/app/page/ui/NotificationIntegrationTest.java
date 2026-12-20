@@ -188,6 +188,46 @@ class NotificationIntegrationTest extends IsolatedApplicationTest {
         assertNotEquals(200, guest, "guests get no list of users");
     }
 
+    @Test void deletingAndRestoringTellTheWatchersOfThePageAndItsSubPages() throws Exception {
+        jdbc.update("INSERT INTO page (parent,space_id,name,content,active,inherit_permissions,created_by,create_date,changed_by,change_date) "
+                + "SELECT id,space_id,?,'<p>c</p>',TRUE,TRUE,?,NOW(),?,NOW() FROM page WHERE id=?", "sub-" + pageId, adminId, adminId, pageId);
+        int child = jdbc.queryForObject("SELECT id FROM page WHERE name=?", Integer.class, "sub-" + pageId);
+        // The reader watches the page, the outsider only the sub-page (and may read both); the editor deletes.
+        login(reader).perform(post("/ui/page/" + pageId + "/watch")).andExpect(status().isOk());
+        grant(pageId, "user", outsiderId, "view");
+        login(outsider).perform(post("/ui/page/" + child + "/watch")).andExpect(status().isOk());
+        var author = login(editor);
+        author.perform(delete("/ui/page/" + pageId).param("revision", String.valueOf(revision(pageId)))).andExpect(status().is3xxRedirection());
+        var deleted = List.of(mail(), mail());
+        assertTrue(deleted.stream().map(m -> m.getTo()[0]).toList().containsAll(List.of(reader + "@example.org", outsider + "@example.org")));
+        var first = deleted.get(0);
+        assertTrue(first.getSubject().contains("was deleted"), first.getSubject());
+        assertTrue(first.getText().contains(editor + " moved \"protected-") && first.getText().contains("with 1 sub-pages to the trash"), first.getText());
+        assertFalse(first.getText().contains("/ui/page/" + pageId), "a page in the trash has no link: " + first.getText());
+        noMail();
+        assertEquals(1, countFor(readerId, "deleted"));
+        String history = login(reader).perform(get("/notifications")).andReturn().getResponse().getContentAsString();
+        assertTrue(history.contains("to the trash") && !history.contains("href=\"/ui/page/" + pageId + "\""), history);
+
+        // Restoring tells the watchers of the page again, with a link.
+        int space = jdbc.queryForObject("SELECT space_id FROM page WHERE id=?", Integer.class, pageId);
+        author.perform(post("/spaces/" + space + "/trash/" + pageId + "/restore")).andExpect(status().is3xxRedirection());
+        var restored = mail();
+        assertEquals(reader + "@example.org", restored.getTo()[0]);
+        assertTrue(restored.getSubject().contains("was restored") && restored.getText().contains("with 1 sub-pages from the trash")
+                && restored.getText().contains("https://knowledge.example/ui/page/" + pageId), restored.getText());
+        noMail();
+        assertEquals(1, countFor(readerId, "restored"));
+
+        // A deletion that fails leaves no notification behind.
+        jdbc.update("DELETE FROM page_permission WHERE page_id = ? AND role_id = ?", pageId, editorId);
+        grant(pageId, "user", editorId, "edit");
+        jdbc.update("UPDATE page SET inherit_permissions = FALSE WHERE id = ?", child);
+        author.perform(delete("/ui/page/" + pageId).param("revision", String.valueOf(revision(pageId)))).andExpect(status().isForbidden());
+        noMail();
+        assertEquals(1, countFor(readerId, "deleted"));
+    }
+
     @Test void mentionsInPagesReachNewlyMentionedReadersOnce() throws Exception {
         var author = login(editor);
         String reader = "<span class=\\\"kr-mention\\\" data-mention=\\\"" + this.reader + "\\\">@" + this.reader + "</span>";

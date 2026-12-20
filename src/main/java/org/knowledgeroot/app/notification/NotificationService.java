@@ -9,6 +9,8 @@ import org.knowledgeroot.app.notification.NotificationRepository.Preference;
 import org.knowledgeroot.app.notification.NotificationRepository.Recipient;
 import org.knowledgeroot.app.page.domain.Page;
 import org.knowledgeroot.app.page.domain.PageCommented;
+import org.knowledgeroot.app.page.domain.PageDeleting;
+import org.knowledgeroot.app.page.domain.PageRestored;
 import org.knowledgeroot.app.page.domain.PageDao;
 import org.knowledgeroot.app.page.domain.PageId;
 import org.knowledgeroot.app.page.domain.PageMoved;
@@ -50,6 +52,9 @@ public class NotificationService {
     /** A mention in the content of a page, told when the page is published (roadmap 1.3). */
     public static final String PAGE_MENTION = "page-mention";
     public static final String MOVED = "moved";
+    /** A watched page moved to the trash, and back (roadmap 1.3); the detail is the number of sub-pages. */
+    public static final String DELETED = "deleted";
+    public static final String RESTORED = "restored";
     public static final int PAGE_SIZE = 50;
     static final int MAX_MENTIONS = 20;
     /** At most this many users are offered while typing {@code @}; more are read to make up for those who may not read the page. */
@@ -213,6 +218,34 @@ public class NotificationService {
     }
 
     /**
+     * Runs inside the deleting transaction while the pages are still readable: watchers of the page, of a sub-page
+     * deleted with it, or of the space learn about it. A failed deletion rolls their entries back.
+     */
+    @org.springframework.context.event.EventListener
+    public void onDeleting(PageDeleting event) {
+        Page page = page(event.pageId());
+        if (page == null) return;
+        String actor = login(event.actorId());
+        Set<Integer> users = new LinkedHashSet<>(watches.watchersOf(page.getPageId().value(), page.getSpaceId(), event.actorId()));
+        for (int child : event.subPages()) users.addAll(watches.watchersOf(child, page.getSpaceId(), event.actorId()));
+        for (int user : users) {
+            if (!canRead(user, page)) continue;
+            notify(user, DELETED, page, event.actorId(), actor, String.valueOf(event.subPages().size()));
+        }
+    }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onRestored(PageRestored event) {
+        Page page = page(event.pageId());
+        if (page == null) return;
+        String actor = login(event.actorId());
+        for (int user : watches.watchersOf(page.getPageId().value(), page.getSpaceId(), event.actorId())) {
+            if (!canRead(user, page)) continue;
+            notify(user, RESTORED, page, event.actorId(), actor, String.valueOf(event.subPages()));
+        }
+    }
+
+    /**
      * Users to offer after {@code @} in a comment on {@code pageId}: active, allowed to read the page, not the viewer,
      * and with a login a mention can name. Empty when the page does not exist.
      */
@@ -289,11 +322,14 @@ public class NotificationService {
             case COMMENT -> messages.get(locale, "mail.notification.subject.comment", entry.pageName());
             case MENTION, PAGE_MENTION -> messages.get(locale, "mail.notification.subject.mention", actor, entry.pageName());
             case MOVED -> messages.get(locale, "mail.notification.subject.moved", entry.pageName());
+            case DELETED -> messages.get(locale, "mail.notification.subject.deleted", entry.pageName());
+            case RESTORED -> messages.get(locale, "mail.notification.subject.restored", entry.pageName());
             default -> messages.get(locale, "mail.notification.subject.published", entry.pageName());
         };
         var body = new StringBuilder(line(entry, locale)).append("\n\n");
         if ((COMMENT.equals(entry.kind()) || MENTION.equals(entry.kind()) || PAGE_MENTION.equals(entry.kind())) && entry.detail() != null) body.append(entry.detail()).append("\n\n");
-        if (entry.pageId() != null) body.append(messages.get(locale, "mail.notification.link", settings.pageUrl(entry.pageId()))).append("\n\n");
+        // A page in the trash has no address readers could open.
+        if (entry.pageId() != null && !DELETED.equals(entry.kind())) body.append(messages.get(locale, "mail.notification.link", settings.pageUrl(entry.pageId()))).append("\n\n");
         body.append(messages.get(locale, "mail.notification.footer", settings.getPublicUrl() + "/profile"));
         mails.enqueue(recipient.id(), settings.getFrom(), email, subject, body.toString());
     }
@@ -321,7 +357,7 @@ public class NotificationService {
                     var body = new StringBuilder(messages.get(locale, "mail.digest.intro")).append("\n\n");
                     for (Notification entry : pending) {
                         body.append("- ").append(line(entry, locale));
-                        if (entry.pageId() != null) body.append(" ").append(settings.pageUrl(entry.pageId()));
+                        if (entry.pageId() != null && !DELETED.equals(entry.kind())) body.append(" ").append(settings.pageUrl(entry.pageId()));
                         body.append('\n');
                     }
                     body.append('\n').append(messages.get(locale, "mail.notification.footer", settings.getPublicUrl() + "/profile"));
@@ -349,8 +385,20 @@ public class NotificationService {
             case MENTION -> messages.get(locale, "notification.mention", actor, entry.pageName());
             case PAGE_MENTION -> messages.get(locale, "notification.page-mention", actor, entry.pageName());
             case MOVED -> messages.get(locale, "notification.moved", actor, entry.pageName(), destination(entry, locale));
+            case DELETED -> messages.get(locale, subPages(entry) > 0 ? "notification.deleted.with-sub-pages" : "notification.deleted",
+                    actor, entry.pageName(), subPages(entry));
+            case RESTORED -> messages.get(locale, subPages(entry) > 0 ? "notification.restored.with-sub-pages" : "notification.restored",
+                    actor, entry.pageName(), subPages(entry));
             default -> messages.get(locale, "notification.published", actor, entry.pageName());
         };
+    }
+
+    private static int subPages(Notification entry) {
+        try {
+            return entry.detail() == null ? 0 : Integer.parseInt(entry.detail());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private String actor(Notification entry, Locale locale) {

@@ -425,9 +425,13 @@ Versionsverlauf gehören nicht zum Export. Seiten werden neu angelegt, nie
 
 Angemeldete Benutzer beobachten eine Seite mit „Watch“ im Seitenkopf oder
 einen ganzen Space mit „Watch space“ in der Space-Übersicht. Beobachter
-erfahren, wenn dort eine neue Version veröffentlicht, ein Kommentar
-geschrieben oder eine Seite verschoben wird; wer eine Seite beobachtet, sieht
-nur diese Seite, wer einen Space beobachtet, alle Seiten darin. Eine Erwähnung
+erfahren, wenn dort eine neue Version veröffentlicht (auch durch Wiederherstellen
+einer älteren Version), ein Kommentar geschrieben, eine Seite verschoben, in den
+Papierkorb gelegt oder aus ihm wiederhergestellt wird; wer eine Seite beobachtet,
+sieht nur diese Seite, wer einen Space beobachtet, alle Seiten darin. Beim Löschen
+erfahren es auch die Beobachter der Unterseiten, die mit in den Papierkorb gehen;
+der Eintrag nennt die Zahl der Unterseiten und hat keinen Link, weil die Seite
+für Leser nicht mehr erreichbar ist. Eine Erwähnung
 `@login` in einem Kommentar erreicht die genannte Person auch ohne
 Beobachtung. Der Auslöser selbst wird nie benachrichtigt, und wer die Seite
 nicht lesen darf, erfährt nichts von ihr.

@@ -219,6 +219,8 @@ public class PageEditingService {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You may not delete all sub-pages of this page.");
             }
         }
+        // While the pages are still readable; the listeners write in this transaction.
+        events.publishEvent(new PageDeleting(id, actor, below));
         LocalDateTime now = LocalDateTime.now();
         trash.markDeleted(below, id.value(), actor, now);
         for (int child : below) clearWorkingCopy(new PageId(child));
@@ -241,6 +243,8 @@ public class PageEditingService {
     public void restore(PageId id, int historyId, Long revision) {
         Page page = historyPage(id);
         requireRevision(page, revision);
+        boolean wasDeleted = Boolean.TRUE.equals(page.getDeleted());
+        String visible = wasDeleted || !page.isPublished() ? null : page.getContent();
         var previous = pages.findRevision(id, historyId);
         if (previous.labelsCaptured()) PageInput.labels(previous.labels());
         page.setName(previous.name());
@@ -250,6 +254,9 @@ public class PageEditingService {
         page.setChangeDate(LocalDateTime.now());
         pages.updatePage(page);
         if (previous.labelsCaptured()) labels.setForPage(id, previous.labels());
+        // An older version brought back is news like any publication; a deleted page coming back is a restore.
+        if (wasDeleted) events.publishEvent(new PageRestored(id, page.getChangedBy(), 0));
+        else if (page.isPublished()) events.publishEvent(new PagePublished(id, page.getChangedBy(), visible));
     }
 
     private Integer actor() {

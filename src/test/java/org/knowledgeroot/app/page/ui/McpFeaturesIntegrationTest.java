@@ -29,7 +29,8 @@ class McpFeaturesIntegrationTest extends McpTestSupport {
             var tools = mcp.listTools().tools().stream().map(McpSchema.Tool::name).toList();
             assertTrue(tools.containsAll(List.of("get_space", "get_tree", "recent_changes", "list_labels", "pages_by_label", "set_labels",
                     "delete_comment", "star_page", "delete_page", "restore_page", "move_page", "list_attachments", "get_attachment",
-                    "delete_attachment", "get_history", "get_revision", "compare_revisions", "upload_attachment", "list_templates")), tools.toString());
+                    "delete_attachment", "get_history", "get_revision", "compare_revisions", "upload_attachment", "list_templates",
+                    "watch", "list_watched", "list_notifications")), tools.toString());
 
             // Markdown in, Markdown out; HTML on request.
             String created = ok(call(mcp, "create_page", Map.of("name", "Markdown page", "content", "# Heading\n\nHello **bold** world.\n\n- one\n- two",
@@ -55,6 +56,20 @@ class McpFeaturesIntegrationTest extends McpTestSupport {
             assertTrue(JsonPath.<List<Integer>>read(ok(call(mcp, "list_starred", Map.of())), "$[*].id").contains(md));
             ok(call(mcp, "star_page", Map.of("id", md, "starred", false)));
             assertFalse(JsonPath.<List<Integer>>read(ok(call(mcp, "list_starred", Map.of())), "$[*].id").contains(md));
+            // Watching (roadmap 1.3): exactly one of page and space; the history lists what happened.
+            ok(call(mcp, "watch", Map.of("page", md)));
+            assertTrue(JsonPath.<List<Integer>>read(ok(call(mcp, "list_watched", Map.of())), "$.pages[*].id").contains(md));
+            assertTrue(error(call(mcp, "watch", Map.of())).contains("either page or space"));
+            ok(call(mcp, "watch", Map.of("page", md, "watching", false)));
+            assertFalse(JsonPath.<List<Integer>>read(ok(call(mcp, "list_watched", Map.of())), "$.pages[*].id").contains(md));
+            jdbc.update("INSERT INTO notification (user_id, kind, page_id, page_name, actor_login, create_date, mailed) VALUES (?, 'deleted', ?, 'Gone page', 'someone', NOW(), TRUE)", editorId, md);
+            String notes = ok(call(mcp, "list_notifications", Map.of()));
+            assertEquals("deleted", JsonPath.read(notes, "$.items[0].kind"));
+            assertTrue(JsonPath.<String>read(notes, "$.items[0].text").contains("Gone page"), notes);
+            assertNull(JsonPath.read(notes, "$.items[0].url"), "no link to a page in the trash");
+            assertTrue(JsonPath.<Integer>read(notes, "$.unread") >= 1);
+            ok(call(mcp, "list_notifications", Map.of("mark_read", true)));
+            assertEquals(0, JsonPath.<Integer>read(ok(call(mcp, "list_notifications", Map.of())), "$.unread"));
             String tree = ok(call(mcp, "get_tree", Map.of("parent", pageId, "depth", 3)));
             assertTrue(JsonPath.<List<Integer>>read(tree, "$.pages[*].id").contains(md), tree);
             assertEquals(pageId, JsonPath.<Integer>read(tree, "$.root.id"));
